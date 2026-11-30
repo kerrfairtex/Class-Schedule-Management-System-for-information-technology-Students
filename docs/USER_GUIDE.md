@@ -29,8 +29,8 @@ Two roles sign in; students use the public site without an account:
 
 | Role | Description | Route Prefix |
 |------|------------|-------------|
-| Administrator | Full system access — manages schedules, master data, faculty availability, conflicts | `/admin/*` |
-| Faculty | Views assigned teaching load, schedule board, and faculty availability | `/faculty/*` |
+| Administrator | Full system access: builds and publishes schedules, manages terms, master data, room bookings, announcements and settings | `/admin/*` |
+| Faculty | Views their teaching load and schedule, and marks the periods they cannot teach | `/faculty/*` |
 | Student / visitor | No account. Views published schedules, rooms, faculty and calendar on the public site | `/schedules`, `/rooms`, … |
 
 **Public (unauthenticated)** users can access informational pages without logging in.
@@ -118,315 +118,281 @@ short description and, on sub-pages, a back link (for example **All rooms** or
 
 ### 5. Login and Authentication
 
-**Verified UI** (from `app/login/page.tsx`, `components/LoginForm.tsx`):
+**Verified UI** (from `app/login/page.tsx`, `components/LoginForm.tsx`, `app/api/auth/login/route.ts`, `proxy.ts`):
 
-#### 5.1 How to Reach the Login Page
+Only administrators and faculty sign in. Students have no accounts.
 
-Click any of these:
-- **Sign-in** in the navbar (also on mobile)
-- **Sign-in** in the footer
+#### 5.1 How to Reach the Sign-in Page
+
+- The **Sign-in** button in the header of every public page
+- **Sign-in** in the footer's About column
 - Direct URL: `https://class-schedule-management-system-for-1myk.onrender.com/login`
 
-All three navbar portal links point to the same login page; role selection happens server-side after authentication based on the user's account.
+There is one sign-in page for both roles; where you land depends on your account.
 
-#### 5.2 Login Form Fields
+#### 5.2 Sign-in Form
 
-| Field | Label | Type | Required | Purpose |
-|-------|-------|------|----------|---------|
-| `username` | Username | Text input | Yes | Your assigned username (typically employee ID or student ID, lowercase) |
-| `password` | Password | Password | Yes | Your password |
+The page is titled **Sign-in** ("Administrators and faculty, TRAC BSIT").
 
-#### 5.3 Controls on the Login Page
+| Field | Placeholder | Required | Notes |
+|-------|-------------|----------|-------|
+| Username | Employee ID or username | Yes | |
+| Password | Enter password | Yes | The eye button shows or hides the password |
 
-| Control | Behavior |
-|---------|----------|
-| **Sign In** button | Submits credentials via POST to `/api/auth/login` |
-| **Back to home** link | Returns to `/` |
+Other controls:
+- **Forgot password?** opens `/forgot-password` (see 5.6).
+- **Sign In** submits the form. The button shows **Signing in...** and then **Signed in**.
+- A box for students links to the public schedules and room availability.
+- **Back to home** returns to `/`.
 
-#### 5.4 Authentication Flow
+If you are already signed in, the page sends you straight to your dashboard.
 
-1. User enters username and password, clicks **Sign In**.
-2. The form submits a POST request to `/api/auth/login` with JSON body `{ username, password }`.
-3. The server validates credentials against the `users` table in SQLite (bcrypt password verification).
-4. Rate limiting: 5 login attempts per 15-minute window per IP address (verified in `app/api/auth/login/route.ts`).
+#### 5.3 What Happens When You Sign In
 
-**On success:**
-- A signed HTTP-only cookie (`csms_session`) is set (8-hour expiry)
-- The server returns JSON `{ success: true, role: "admin"|"faculty", redirect: "/admin/dashboard" | "/faculty/dashboard" }`. A student account is refused (403) with a link to `/schedules`.
-- Failed sign-ins are limited to 5 per account and 20 per IP address every 15 minutes.
-- The UI navigates to the role-specific dashboard
+1. The form posts `{ username, password }` to `/api/auth/login`.
+2. The server checks the password (bcrypt) against the `users` table.
+3. Failed attempts are limited to **5 per account** and **20 per IP address** in a
+   15-minute window.
 
-**On failure:**
-- Error message displayed in a red alert box: "Invalid credentials" or "Too many login attempts. Please try again later." (HTTP 401 or 429)
-- The user remains on the login page
+**On success:** a signed, HTTP-only `csms_session` cookie is set for **8 hours**, and you
+are taken to your dashboard:
 
-#### 5.5 Role-Based Redirects
-
-| Role | Redirect Destination After Login |
-|------|---------------------------------|
+| Role | Lands on |
+|------|----------|
 | admin | `/admin/dashboard` |
 | faculty | `/faculty/dashboard` |
 
-#### 5.6 Logout
+If your account is marked **Must Change Password** (new accounts and reset passwords),
+every portal page sends you to `/change-password` until you choose a new one.
 
-Logout is performed via a POST form submission to `/api/auth/logout`. The logout button appears in the sidebar of every portal layout (`PortalLayout` component). On click:
-1. The `csms_session` cookie is deleted
-2. The user is redirected to `/` (homepage) via HTTP 303
+**On failure,** a red message appears above the form:
+- "Invalid credentials" (wrong username or password)
+- "Too many failed login attempts. Please try again later." (limit reached)
+- "Students do not need an account. Class schedules and room availability are public."
+  with a link to the public pages (an old student login)
+
+#### 5.4 Change Password — `/change-password`
+
+Reached from **Change Password** in the portal menu, or automatically when a new
+password is required ("You must change your password before continuing"). Enter your
+current password (not asked when the change is required), then the new password twice.
+New passwords need at least 8 characters.
+
+#### 5.5 Logout
+
+**Logout** is at the bottom of the portal sidebar (an icon when the sidebar is
+collapsed). It clears the `csms_session` cookie and returns you to the homepage.
+
+#### 5.6 Forgot Password — `/forgot-password`
+
+There is no self-service reset. The page tells you to:
+1. Ask a CSMS administrator in the BSIT department office to reset it (bring your
+   employee ID).
+2. Sign in with the temporary password you are given.
+3. Choose a new password when asked.
 
 #### 5.7 Access Restrictions
 
-**Verified code behavior** (from `middleware.ts`):
-- Public routes (no auth required): `/`, `/login`, `/about`, `/about/evidence`, `/schedules`, `/programs`, `/faculty`, `/rooms`, `/academic-calendar`, `/contact`
-- Protected routes (auth required): `/admin/*`, `/faculty/*` (except the public `/faculty` directory). `/student/*` redirects to `/schedules`.
-- If an unauthenticated user attempts to access a protected route, they are redirected to `/login`
-- Root paths `/admin`, `/faculty`, `/student` (without subpages) are technically public per middleware but serve as entry points
-
-**Note:** The middleware only runs on `/admin/:path*` and `/faculty/:path*`. Protected subpages redirect to `/login` if no session cookie is present.
-
----
+**Verified code behavior** (from `proxy.ts` and each page's own session check):
+- Every `/admin/*` and `/faculty/*` sub-page needs a session; without one you are sent to
+  `/login`. The public `/faculty` directory is the exception.
+- Admin pages also check that the session belongs to an administrator, and faculty pages
+  that it belongs to a faculty member.
+- Old `/student/*` links redirect to `/schedules`.
 
 ### 6. Administrator Guide
 
 Admin routes are prefixed with `/admin/`. All require admin role authentication.
 
-#### 6.1 Admin Navigation Sidebar
+#### 6.1 Admin Layout and Menu
 
-The admin sidebar (`PortalSidebar` from `components/PortalLayout.tsx`) contains:
+Every admin page uses the same portal layout (`components/PortalLayout.tsx`, menu in
+`lib/domain/navigation.ts`):
 
-| Link | Label | Module |
-|------|-------|--------|
-| `/admin/dashboard` | Mission Control | System overview |
-| `/admin/master-list` | Master List | Data management |
-| `/admin/faculty-availability` | Faculty Availability | Instructor availability |
-| `/admin/schedule-board` | Schedule Board | Building and publishing schedules |
-| `/admin/schedules` | (linked from conflicts page only) | Scheduling workflow |
-| `/admin/conflicts` | Conflicts | Conflict report |
-| `/admin/evidence` | (linked from settings page only) | Source-of-truth |
-| `/admin/settings` | (linked from evidence page only) | System config |
+- **Sidebar header:** TRAC BSIT (links to the public homepage) and "Administrator:
+  {name}". The dashboard also shows the active **Semester**.
+- **Menu:** Dashboard, Schedule Board, Schedule Status, Conflicts, Terms & Periods, Room
+  Bookings, Announcements, Master List, Faculty Availability, Audit Log, Settings,
+  Evidence, Change Password. The current page is highlighted.
+- **Logout** at the bottom of the sidebar.
+- On wide screens the chevron button collapses the sidebar to icons; on phones and
+  tablets the menu button at the top opens it as a drawer (see 21.2).
 
-**Important:** The sidebar only contains the four main links (Dashboard, Master List, Faculty Availability, Schedule Board). The remaining admin pages (Schedules, Conflicts, Evidence, Settings) are reachable only through links in their sibling pages, NOT from the sidebar directly.
+#### 6.2 Dashboard — `/admin/dashboard`
 
-#### 6.2 Admin Dashboard — `/admin/dashboard`
+**Verified UI** (from `app/admin/dashboard/page.tsx`, `components/TermBar.tsx`):
 
-**Verified UI** (from `app/admin/dashboard/page.tsx`):
-
-The dashboard is wrapped in `PortalLayout` with role `admin`. It displays:
-
-**Telemetry Bar** (top of content area):
-- Academic Term: Shows active semester name (e.g., "AY 2024-2025 • First Semester")
-- Active Week: "Week N" (calculated from current date)
-- System Health: "SYSTEM NOMINAL" (green) when 0 conflicts, "DEGRADED PERFORMANCE" (amber) when conflicts > 0
-- Conflict Alerts: Number of detected conflicts
-
-**System Telemetry cards (6 MetricCards):**
-1. Active Personnel — Faculty + Students total (split view: faculty as trend value, students as sub-value)
-2. Enrolled IT Students — total student count
-3. Active Subjects — total subjects count
-4. Active Sections — total sections count
-5. Lab Nodes — total rooms count (labeled "Lab Nodes")
-6. Scheduled Operations — total schedules (shows conflicts as red trend if > 0)
-
-**Operational Commands (QuickLink buttons):**
-1. **Master List** — Manages faculty, subjects, rooms, sections, and curriculum
-2. **Schedule Board** — Generate schedules, drag-and-drop manual adjustments
-3. **Faculty Load Matrix** — View and configure faculty availability constraints
-4. **Audit Logs** — Review system audit trail (`/api/admin?resource=audit`)
-
-**Sidebar details** show:
-- Role: ADMIN (uppercase)
-- Administrator name
-- College: TRAC
-- Semester: Active semester name
+- **Term bar** at the top: **Term** (e.g. "1st Semester, A.Y. 2025-2026"), **Week**
+  (ISO week number) and **Conflicts** ("None" in green, or the count in red).
+- **Needs attention** notices, each with a link to fix it:
+  - No semester is active → **Set the active semester**
+  - N class(es) have a blocking conflict → **Review conflicts**
+  - N class(es) are waiting for review → **Open the schedule board**
+  - Published classes are hidden while data is marked DEMO → **Review data settings**
+  - Room bookings and announcements need database migration 003 → **See settings**
+- **Classes this semester:** counts for Draft, Pending review, Approved and Published
+  ("Classes move from left to right: draft, review, approval, then published for
+  students").
+- **Manage:** links to Schedule board, Terms and periods, Room bookings,
+  Announcements, Master list and Audit log, each with a one-line description.
+- **Room bookings, next 7 days:** up to six bookings, with **All bookings**.
+- **Records:** counts of faculty, sections, subjects, rooms and student records, plus how
+  many announcements are showing on the public site.
 
 #### 6.3 Master List — `/admin/master-list`
 
 **Verified UI** (from `app/admin/master-list/page.tsx`, `components/MasterListForm.tsx`):
 
-**Page header:**
-- Title: "Master List"
-- Subtitle: "Faculty, students, subjects, sections, rooms and user accounts."
-- **Back up database** button — creates a SQLite backup file
+"Faculty, students, subjects, sections, rooms and user accounts."
 
-**Tabs** (5 tabs):
-- Faculty
-- Students
-- Subjects
-- Sections
-- Rooms
+- **Back up database** saves a backup and shows "Backup created: {path}" with a download
+  link.
+- **Tabs:** Faculty, Students, Subjects, Sections, Rooms, Users.
+- **Add {record}** opens the form for the current tab. Each row has **Edit** (opens the
+  same form, filled in) and **Delete** (asks "Delete "…"? This cannot be undone.").
 
-Each tab shows a data table with columns specific to that entity:
+| Tab | Columns | Form fields |
+|-----|---------|-------------|
+| Faculty | Employee ID, name, email, phone | Employee ID, first and last name, email, phone, department, **Primary Subject** |
+| Students | Student ID, name, section, email | Student ID, first and last name, email, section |
+| Subjects | Subject code, descriptive title, units (lec/lab), hours a week (lec/lab) | Code, title, lecture and lab units, lecture and lab hours a week, program |
+| Sections | Code, year, class size, adviser, home room | Section code, program, year level, class size, adviser, home room |
+| Rooms | Building, code, name, type, capacity | Building, room code, room name, capacity, room type (lecture room or laboratory) |
+| Users | Username, role, external ID, active, must change password | Username, password, role, active, must change password |
 
-| Tab | Columns |
-|-----|---------|
-| Faculty | Employee ID, Name, Email, Phone |
-| Students | Student ID, Name, Section, Email |
-| Subjects | Code, Name, Credits |
-| Sections | Code, Year Level |
-| Rooms | Building, Code, Name, Capacity |
-
-**Table behavior:**
-- Empty state: "No records yet. Use the form above to add one."
-- Record count: Shows "N record(s)" below the table
-- Data is fetched from `/api/admin?resource=faculty|students|subjects|sections|rooms`
-
-**Create forms** (collapses into the MasterListForm component, opened per tab):
-
-When the "Add" form is submitted, it POSTs to `/api/admin` with:
-- **Faculty:** `{ action: "create-faculty", data: { employee_id, first_name, last_name, email, phone, department_id }, subjectIds: [], password: "faculty123" }`
-- **Students:** `{ action: "create-student", data: { student_id, first_name, last_name, email, section_id }, no password: student records never get a login }`
-- **Subjects:** `{ action: "create-subject", code, name, credit_hours, program_id }`
-- **Sections:** `{ action: "create-section", code, program_id, year_level, semester_id }`
-- **Rooms:** `{ action: "create-room", building_id, code, name, capacity }`
-
-The forms are dynamically rendered by `MasterListForm.tsx` based on the active tab. They are collapsed by default and expand into a form with fields populated from the metadata API (`/api/admin?resource=meta`).
+- **Passwords:** leave the password blank to generate a temporary one. It is shown once
+  ("give it to the user privately; they must change it at first login").
+- **Instructor subjects:** a class can only be given to an instructor assigned to its
+  subject here.
+- **Add sets for a year level** (Sections tab): choose program, year level and how many
+  sets. Codes continue from the existing ones (if BSIT-1A exists, 2 sets adds BSIT-1B and
+  BSIT-1C).
+- **Reset Password:** choose a user and click **Reset Password**. The new temporary
+  password is shown once.
 
 #### 6.4 Faculty Availability — `/admin/faculty-availability`
 
 **Verified UI** (from `app/admin/faculty-availability/page.tsx`):
 
-**Page header:**
-- Title: "Faculty Availability"
-- Subtitle: "Mark the periods each instructor cannot teach. The schedule board warns before placing a class in one."
+"Mark the periods each instructor cannot teach. The schedule board warns before placing a
+class in one."
 
-**Controls:**
-1. **Faculty Member dropdown** — Selects a faculty member from a list (employee_id — full_name format)
-2. After selecting a faculty member, a grid of time-slot buttons loads
+1. Choose the instructor under **Faculty Member**.
+2. Click a period to switch it between available and unavailable. "Availability updated"
+   confirms each change.
 
-**Time-slot grid:**
-- Each slot is a clickable button showing day, start–end time, and available/unavailable status
-- Green button (border-green-200): Available
-- Red button (border-red-200): Unavailable
-- Clicking toggles the status via POST to `/api/admin` with `{ action: "set-availability", facultyId, timeSlotId, isAvailable }`
-- Status message appears: "Availability updated" in a blue alert box
+Instructors can set the same thing themselves under **My Availability** (7.4).
 
 #### 6.5 Schedule Board — `/admin/schedule-board`
 
-**Verified UI** (from `app/admin/schedule-board/page.tsx`, `components/ScheduleBoard.tsx`):
+**Verified UI** (from `app/admin/schedule-board/page.tsx`, `components/ScheduleBoard.tsx`, `components/ClassForm.tsx`):
 
-**Page header:**
-- Title: "Schedule Board"
-- Subtitle: "Build each set's week: lectures and labs of any length, on the days they meet."
+"Build each set's week: lectures and labs of any length, on the days they meet. New
+classes start as drafts."
 
-**Controls:**
-1. **Add Schedule Manually** button — Opens the `ManualScheduleForm` form inline
-2. **Filter section:** dropdown — Filters the board by section (default: "All sections")
-3. **Auto-generate:** Buttons for each section — Click a section button to auto-generate schedules
+**Top controls:**
+- **Add a class** opens the class form.
+- **Show:** **All sets** or one section. With a section chosen you also see its
+  **Adviser**, an **Auto-fill drafts for {section}** button, and the **Hours check**
+  table (Subject, Part, Scheduled, Required, marked "done", "N h to go" or "too many").
 
-**Manual Schedule Form** (when expanded):
-Five dropdown fields:
-- **Section** — Lists active sections by code
-- **Subject** — Lists subjects (code — name format)
-- **Faculty** — Lists faculty (employee_id — first_name last_name format)
-- **Room** — Lists rooms (code — name format)
-- **Time Slot** — Lists time slots (Day start–end format)
-- **Create Schedule** button — Submits the form
+**Class form** (**Add a class**, or **Edit {subject} lecture/lab, {section}**):
 
-On success: "Schedule created" message, form collapses, board refreshes.
+| Field | Notes |
+|-------|-------|
+| Section (set) | Pre-filled with the section you are viewing |
+| Subject, Part | Lecture or Lab |
+| Instructor | Only instructors assigned to the subject |
+| Room | |
+| Days (tick every day it meets) | One day when editing |
+| Starts, Length, Ends | Pick a length, or **Other: set the end time** |
 
-**Schedule Board grid (ScheduleBoard component):**
-- A table grid with time slots on rows and days (Monday–Friday) as columns
-- Each cell with a schedule entry shows: subject code, section code, faculty name, room code
-- Drag-and-drop: Schedule entries are draggable; dropping onto an empty slot moves the schedule (checked for conflicts)
-- Delete icon (Trash2): Click to remove a schedule entry (requires `confirm("Remove this schedule entry?")`)
-- Status messages appear for successful moves ("Schedule updated successfully") and errors
+While you fill it in, the form shows **Hours this set still needs** and checks for
+clashes. **Add class** / **Add class on N days** / **Save changes** saves it;
+**Cancel** or **Close** closes it. New and edited classes go to Draft.
+
+**Publishing** panel (for all sets or the chosen one): counts per status, plus
+**Submit drafts for review**, **Approve pending** and **Publish approved** (publishing
+asks for confirmation). Each class is re-checked as it moves.
+
+**The board:**
+- Drag a class to another day or time; it keeps its length and returns to Draft.
+- Click a class to select it. You can then **Edit day, time, room or instructor**,
+  change its status (**Submit for review**, **Approve**, **Publish**, **Return to
+  draft**, **Cancel class**), or **Delete** it ("Delete this class meeting? This cannot be
+  undone.").
+- Published classes are locked: "Published classes are locked. Cancel this one, then add
+  a replacement." Cancelling asks "Cancel this published class? Students will no longer
+  see it."
+
+**Scheduling rules:** every add, move, edit and publish is checked for room, instructor
+and section clashes, faculty availability, room capacity, and the limits under
+**Settings → Scheduling rules** (6.9). Breaking a rule blocks the save.
 
 #### 6.6 Conflicts — `/admin/conflicts`
 
 **Verified UI** (from `app/admin/conflicts/page.tsx`):
 
-**Not in sidebar** — reachable only via the "Conflicts →" link in the schedules admin page.
+Title **Conflict Detection**, with the active semester.
 
-**Page structure:**
-- **Back link:** ← Admin Portal (links to `/login`)
-- **Forward link:** Schedules → (links to `/admin/schedules`)
-- **Title:** "Conflict Detection"
-- **Active semester display**
+- Three cards: **Schedules With Blocking Conflicts** (count), **Validation Required**
+  (classes with blocking conflicts cannot be published) and **Conflict Categories**
+  (faculty, room, section, capacity, availability).
+- With no conflicts: "No blocking conflicts detected. Schedules in the active semester
+  are conflict-free."
+- Otherwise one red card per class: ID, **Blocking**, day and time, subject, section,
+  instructor and room, and each conflict with its type and message.
 
-**Status cards (3 metrics):**
-1. Schedules With Blocking Conflicts (red card) — count of schedules with blocking conflicts
-2. Validation Required (green card) — explanatory text: "Schedules with blocking conflicts cannot transition to PUBLISHED (spec §34)"
-3. Conflict Categories (neutral card) — lists: faculty, room, section, capacity, availability
+Fix a conflict on the Schedule Board by moving, editing or cancelling one of the classes.
 
-**Conflict display:**
-- If no blocking conflicts: Green box with "No blocking conflicts detected."
-- If conflicts exist: Red-bordered articles per schedule, showing:
-  - Schedule ID (#N)
-  - Status badge: "Blocking"
-  - Day and time
-  - Subject code · Section · Faculty · Room
-  - List of conflict types (faculty, room, section, time, capacity, availability)
-
-**Note:** This page reads directly from the SQLite database via server-side rendering (`getDb()`).
-
-#### 6.7 Schedules — `/admin/schedules`
+#### 6.7 Schedule Status — `/admin/schedules`
 
 **Verified UI** (from `app/admin/schedules/page.tsx`):
 
-**Not in sidebar** — reachable only via the "Schedules →" link in the conflicts admin page.
+Title **Schedule Management**, with the active semester.
 
-**Page structure:**
-- **Back link:** ← Admin Portal (links to `/login`)
-- **Forward link:** Conflicts → (links to `/admin/conflicts`)
-- **Title:** "Schedule Management"
-- **Active semester display**
+- Status cards: Draft, Pending review, Approved, Published, Cancelled, Archived.
+- Table of every class this semester: ID, Status, Day, Time, Subject, Section, Faculty,
+  Room, Data (data environment) and Published (date).
+- Empty: "No schedules yet. Use the Schedule Board to create draft schedules."
 
-**Status summary cards (6):**
-- DRAFT — count
-- PENDING REVIEW — count
-- APPROVED — count
-- PUBLISHED — count
-- CANCELLED — count
-- ARCHIVED — count
+Statuses are changed on the Schedule Board, not here.
 
-Status workflow per spec: DRAFT → PENDING_REVIEW → APPROVED → PUBLISHED
-
-**Schedule table (when schedules exist):**
-Columns: ID, Status, Day, Time, Subject, Section, Faculty, Room, Data, Published
-
-If no schedules: Amber box with "No schedules yet. Use the Schedule Board to create draft schedules."
-
-#### 6.8 Evidence Dashboard — `/admin/evidence`
+#### 6.8 Evidence — `/admin/evidence`
 
 **Verified UI** (from `app/admin/evidence/page.tsx`):
 
-**Not in sidebar** — reachable only via the "Evidence →" link in the settings page.
+Title **Evidence Dashboard**: the institutional facts the site displays and where each
+comes from.
 
-**Page structure:**
-- **Back link:** ← Admin Portal (links to `/login`)
-- **Forward link:** Settings → (links to `/admin/settings`)
-- **Title:** "Evidence Dashboard"
-- **Subtitle:** "Source-of-Truth overview (spec §66)."
+- Cards: **Total Facts**, verified or official facts, **Pending**, **Review Overdue**.
+- **All Facts:** each fact with its ID, status (VERIFIED, OFFICIAL, GOVERNMENT,
+  CORROBORATED, PENDING VERIFICATION, UNVERIFIED, CONFLICTING, DEPRECATED), category,
+  review date, value and source.
 
-**Summary cards (4):**
-1. Total Facts — count of all institutional facts
-2. Verified / Official — count of VERIFIED + OFFICIAL status facts
-3. Pending — count of PENDING_VERIFICATION facts
-4. Review Overdue — count of facts past their review date (red)
+The public version is `/about/evidence`.
 
-**All Facts table** below — each fact is displayed as an article with:
-- ID (code format)
-- Status badge (VERIFIED, OFFICIAL, GOVERNMENT, CORROBORATED, PENDING VERIFICATION, UNVERIFIED, CONFLICTING, DEPRECATED)
-- Category tag
-- Review Due date (if applicable)
-- Key (with underscores converted to spaces)
-- Value
-- Source ID and verification date
+#### 6.9 Settings — `/admin/settings`
 
-#### 6.9 System Settings — `/admin/settings`
+**Verified UI** (from `app/admin/settings/page.tsx`, `components/admin/DataEnvironmentForm.tsx`, `components/admin/SchedulingRulesForm.tsx`):
 
-**Verified UI** (from `app/admin/settings/page.tsx`):
+Title **System Settings**, "Data environment and system settings."
 
-**Not in sidebar** — reachable only via the "Settings →" link in the evidence page.
-
-**Page structure:**
-- **Back link:** ← Admin Portal (links to `/login`)
-- **Forward link:** Evidence → (links to `/admin/evidence`)
-- **Title:** "System Settings"
-- **Subtitle:** "Deployment environment and source-of-truth configuration (spec §64)."
-
-Two sections:
-1. **Settings table** — key-value pairs of system settings with descriptions and last-updated timestamps
-2. **Database tables list** — lists all SQLite tables in the database (for diagnostics)
+1. **Public visibility of schedules:** the public site shows a class only when it is
+   Published **and** the data environment is VERIFIED or PRODUCTION.
+   - **Data environment:** DEMO (sample data, hidden from the public site), VERIFIED
+     (checked against registrar records, public) or PRODUCTION (fully authorized,
+     public).
+   - Tick **Also apply to existing schedules in {semester}** to update this semester's
+     classes too. **Save** asks for confirmation.
+2. **Scheduling rules:** **School day starts** and **School day ends**, **Instructor hours
+   per week**, **Instructor hours per day**, and **Hours in a row without a break**.
+   Click **Save rules**. Every class also needs an instructor assigned to its subject.
+3. **Settings:** the stored system settings with descriptions and when they changed.
+4. **CSMS database tables:** this app's tables only.
+5. **Before going live:** a checklist (remove demo faculty, student records, fake rooms
+   and test schedules; verify the institution's details, the current term and published
+   schedules; then set the data environment to VERIFIED).
 
 ---
 
@@ -462,106 +428,54 @@ record type; the address can be shared.
 
 ### 7. Faculty Guide
 
-Faculty routes are prefixed with `/faculty/`. All require faculty role authentication.
+Faculty pages are under `/faculty/` (except the public `/faculty` directory) and need a
+faculty sign-in.
 
-#### 7.1 Faculty Navigation Sidebar
+#### 7.1 Faculty Layout and Menu
 
-The faculty sidebar (same `PortalSidebar` in `components/Sidebar.tsx`) contains:
+Same portal layout as the admin side:
+- **Sidebar header:** TRAC BSIT and "Faculty: {name}", with your details (for example
+  **Employee ID** and **Semester**).
+- **Menu:** Dashboard, My Schedule, My Availability, Public Class Schedules (opens
+  `/schedules`), Change Password.
+- **Logout** at the bottom of the sidebar.
 
-| Link | Label |
-|------|-------|
-| `/faculty/dashboard` | Mission Log |
-| `/faculty/schedule` | Schedule Matrix |
+The public instructor directory is described in 13.6.
 
-The sidebar header shows:
-- Role: FACULTY
-- Faculty member's full name
-- Department code: BSIT
-- Employee ID
-- Email
-- Semester (active)
-
-#### 7.2 Faculty Public Roster — `/faculty`
-
-**Verified UI** (from `app/faculty/page.tsx`):
-
-This is a **public page** (listed in middleware PUBLIC routes) that displays a faculty directory. Each faculty member's card shows:
-- Full name
-- Employee ID and department code
-- Subjects taught (comma-separated)
-- Data environment status badge (PRODUCTION = green, VERIFIED = teal, DEMO = amber)
-
-No login required.
-
-#### 7.3 Faculty Dashboard — `/faculty/dashboard`
+#### 7.2 Dashboard — `/faculty/dashboard`
 
 **Verified UI** (from `app/faculty/dashboard/page.tsx`):
 
-Wrapped in `PortalLayout` with role `faculty`.
+Title **Your teaching week**, with the current term.
 
-**Telemetry Bar:**
-- Academic Term: Active semester name
-- Active Week: "Week N"
-- System Health: "SYSTEM NOMINAL" (always healthy for faculty view)
-- Conflict Alerts: 0 (always — faculty view doesn't detect conflicts)
+- **Teaching load:** classes a week, hours a week, subjects and sections, plus **Hours by
+  day**. Approved classes that are not yet published are counted and flagged.
+- **Today:** today's classes in order, with the one in progress highlighted; or "No
+  classes today."
+- **Your schedule:** links to **Teaching schedule** ("Weekly grid or list, ready to
+  print"), **My availability** and **Change password**.
 
-**Teaching Telemetry cards (4 MetricCards):**
-1. Assigned Subjects — unique subject count
-2. Active Sections — unique section count
-3. Weekly Classes — total schedule entries
-4. Upcoming Today — classes on the current day (max 5)
-
-**Navigation Commands (QuickLink buttons):**
-1. **Schedule Matrix** — Grid and list views with print export
-2. **Class Roster** — List view with section details
-
-**Upcoming Operations** (if classes on today):
-List of today's classes showing subject_code — section_code and day/time.
-
-#### 7.4 Faculty Schedule — `/faculty/schedule`
+#### 7.3 My Schedule — `/faculty/schedule`
 
 **Verified UI** (from `app/faculty/schedule/page.tsx`):
 
-Wrapped in `PortalLayout` with role `faculty`.
+Title **Teaching Schedule**: "Your approved and published classes this semester."
 
-**Page header:**
-- Title: "Teaching Schedule"
-- Subtitle: "Your approved and published classes this semester."
-- Semester displays in the sidebar details
+- **Grid | List** toggle and **Print / PDF** (opens the print dialog with a "Faculty
+  Teaching Schedule" header showing the semester and your name).
+- **Grid:** one column per day you teach. Each block shows the subject, Lec or Lab
+  (labs in green, lectures in teal), section and room. Approved classes that are not yet
+  public say "Not yet published".
+- **List:** classes sorted by day and start time, with section and room.
 
-**Controls (top-right):**
-1. **ViewToggle** — Two buttons: Grid | List
-2. **Print / PDF** button — Triggers `window.print()`
-
-**Print header** renders on print: "Faculty Teaching Schedule" with semester and instructor name.
-
-**Grid view** (`ScheduleGrid` component):
-- Table with time slots on the left and days (Mon–Fri) as columns
-- Each cell shows subject badge, subject name, room code, faculty name
-- Course badges are color-coded:
-  - **SE** (Software Engineering) — blue badge
-  - **NET** (Networking) — purple badge
-  - **SYS** (Systems Administration) — orange badge
-  - **GEN** (General Education) — green badge
-
-**List view** (`ScheduleList` component):
-- Sorted by day then start time
-- Each entry shows: subject badge, subject name, day/time, room code/name
-- Faculty name shown in green when `showFaculty` is enabled
-
----
-
-#### 7.5 My availability — `/faculty/availability`
+#### 7.4 My Availability — `/faculty/availability`
 
 Tap a period to switch it between **Available** and **Unavailable**; each change is
 saved at once. Periods you already teach are labelled. The schedule board warns the
-administrator before placing a class in an unavailable period.
+administrator before placing a class in an unavailable period. If no class periods exist
+yet, the page says so.
 
-#### 7.6 Dashboard teaching load
-
-The faculty dashboard shows classes and hours per week, subjects and sections, hours by
-day, and today's classes with the current one highlighted. Approved classes that are not
-yet published are counted and flagged.
+---
 
 ### 8. Student Guide (public site, no account)
 
@@ -808,16 +722,23 @@ Complete list of all user-facing routes:
 | `/departments` | Public | Academic departments |
 | `/schedules/archive` | Public | Schedules by academic year |
 | `/schedules/{term}` | Public | One academic year's published classes |
-| `/admin/dashboard` | Admin | Mission Control |
+| `/forgot-password` | Public | Forgot password |
+| `/change-password` | Signed in | Change password |
+| `/admin/dashboard` | Admin | Dashboard |
+| `/admin/schedule-board` | Admin | Schedule Board |
+| `/admin/schedules` | Admin | Schedule Status (Schedule Management) |
+| `/admin/conflicts` | Admin | Conflicts (Conflict Detection) |
+| `/admin/terms` | Admin | Terms & Periods |
+| `/admin/bookings` | Admin | Room Bookings |
+| `/admin/announcements` | Admin | Announcements |
 | `/admin/master-list` | Admin | Master List |
 | `/admin/faculty-availability` | Admin | Faculty Availability |
-| `/admin/schedule-board` | Admin | Schedule Board |
-| `/admin/schedules` | Admin | Schedule Management |
-| `/admin/conflicts` | Admin | Conflict Detection |
-| `/admin/evidence` | Admin | Evidence Dashboard |
-| `/admin/settings` | Admin | System Settings |
-| `/faculty/dashboard` | Faculty | Faculty Dashboard |
-| `/faculty/schedule` | Faculty | Teaching Schedule |
+| `/admin/audit` | Admin | Audit Log |
+| `/admin/settings` | Admin | Settings |
+| `/admin/evidence` | Admin | Evidence |
+| `/faculty/dashboard` | Faculty | Dashboard (Your teaching week) |
+| `/faculty/schedule` | Faculty | My Schedule (Teaching Schedule) |
+| `/faculty/availability` | Faculty | My Availability |
 | `/schedules` | Public | Class schedule finder (by section or instructor) |
 | `/rooms` | Public | Room availability |
 
@@ -836,22 +757,23 @@ Complete list of all user-facing routes:
 | Sign In | Login form | All roles | Submits POST to `/api/auth/login` | Role-based redirect to dashboard |
 | Back link (e.g. All rooms) | Title band on sub-pages | Public | Links to the parent page | Returns to the list |
 | Back to home | Login page | All roles | Links to `/` | Returns to landing page |
-| Add Schedule Manually | Schedule Board | Admin | Opens `ManualScheduleForm` | Displays form fields below button |
-| Create Schedule | Manual Schedule Form | Admin | POSTs to `/api/admin` | "Schedule created", board refreshes |
-| Close | Manual Schedule Form | Admin | Collapses the form | Form disappears |
-| Filter section: (dropdown) | Schedule Board | Admin | Filters board by section | Shows only schedules for selected section |
-| {Section code} button | Schedule Board | Admin | Auto-generates schedules for that section | "Generated N schedules." message |
-| (Drag schedule block) | Schedule Board grid | Admin | Drags to another time slot | "Schedule updated successfully" or error |
-| Delete (trash icon) | Schedule Board grid | Admin | Shows confirm dialog, then deletes | "Schedule removed" or error |
-| (Time slot button) | Faculty Availability | Admin | Toggles availability status | "Availability updated" message |
-| Back up database | Master List | Admin | POSTs `{ action: "backup" }` | "Backup created: {path}" message |
-| Faculty tab / Students tab / Subjects tab / Sections tab / Rooms tab | Master List | Admin | Switches data table view | Shows corresponding table + create form |
-| Grid | Schedule pages | Faculty | Sets view to grid | Renders ScheduleGrid component |
-| List | Schedule pages | Faculty | Sets view to list | Renders ScheduleList component |
-| Print / PDF | Schedule pages | Faculty, public | Calls `window.print()` | Browser print dialog |
-| Section chip | `/schedules` | Public | Opens that section's timetable | Weekly grid + class list |
-| Find a free room → Search | `/rooms` | Public | Lists rooms free in the chosen period | Free rooms highlighted |
-| Logout | Sidebar (all portals) | All roles | POSTs to `/api/auth/logout` | Cookie cleared, redirect to `/` |
+| Forgot password? | Login page | Admin, faculty | Opens `/forgot-password` | Reset instructions |
+| Add a class | Schedule Board | Admin | Opens the class form | Form appears above the board |
+| Add class / Save changes | Class form | Admin | Saves the class as Draft | "N draft meeting(s) added…" or "Class updated…" |
+| Show (All sets / section) | Schedule Board | Admin | Filters the board | Shows one section, its adviser and hours check |
+| Auto-fill drafts for {section} | Schedule Board | Admin | Generates draft classes for that section | "{section}: N draft meeting(s) added." |
+| Submit drafts for review / Approve pending / Publish approved | Schedule Board, Publishing | Admin | Moves every class at that step | "N of M class meeting(s) moved to …" |
+| (Drag a class) | Schedule Board grid | Admin | Moves it to another day or time | "{subject} moved to … It is back in Draft for review." |
+| (Click a class) | Schedule Board grid | Admin | Selects it | Edit, status and Delete buttons appear |
+| Delete | Selected class | Admin | Confirms, then deletes | "Class meeting deleted" |
+| (Period button) | Faculty Availability, My Availability | Admin, faculty | Toggles available/unavailable | Saved at once |
+| Back up database | Master List | Admin | Creates a backup | "Backup created: {path}" with a download link |
+| Add {record} / Edit / Delete | Master List | Admin | Opens the form or deletes the row | "Record created…", "Record updated successfully" |
+| Reset Password | Master List | Admin | Gives the chosen user a temporary password | "Password reset for {user}. New password: …" |
+| Save / Save rules | Settings | Admin | Saves the data environment or scheduling rules | Confirmation message |
+| Grid / List | My Schedule | Faculty | Switches the view | Grid or list of classes |
+| Print / PDF | My Schedule | Faculty | Opens the print dialog | Printable schedule |
+| Logout | Portal sidebar | Admin, faculty | Signs out | Cookie cleared, back to `/` |
 
 ---
 
@@ -861,56 +783,51 @@ Complete list of all user-facing routes:
 
 | Page | Field | Type | Required | Meaning |
 |------|-------|------|----------|---------|
-| Login | Username | Text input | Yes | Your assigned username (employee ID or student ID) |
+| Login | Username | Text input | Yes | Your employee ID or username |
 | Login | Password | Password | Yes | Your account password |
 
-**Validation (verified code):** Both fields must be non-empty; submitted via `zod` schema with `min(1)` constraint. Rate-limited to 5 attempts per 15 minutes per IP.
+**Validation (verified code):** Both fields must be non-empty (`zod` `min(1)`). Failed
+attempts are limited to 5 per account and 20 per IP address every 15 minutes.
 
-#### 16.2 Manual Schedule Entry
+#### 16.2 Class Form (Schedule Board)
 
-| Page | Field | Type | Required | Meaning |
-|------|-------|------|----------|---------|
-| Schedule Board (ManualScheduleForm) | Section | Select dropdown | Yes | Academic section the schedule belongs to |
-| Schedule Board (ManualScheduleForm) | Subject | Select dropdown | Yes | Course/subject assigned to this schedule |
-| Schedule Board (ManualScheduleForm) | Faculty | Select dropdown | Yes | Instructor/faculty member assigned |
-| Schedule Board (ManualScheduleForm) | Room | Select dropdown | Yes | Physical room or lab assigned |
-| Schedule Board (ManualScheduleForm) | Time Slot | Select dropdown | Yes | Day + start/end time window |
-| Schedule Board (ManualScheduleForm) | Semester | Hidden (from active semester) | Yes (auto) | Inferred from active semester — not user-editable |
+| Field | Type | Required | Meaning |
+|-------|------|----------|---------|
+| Section (set) | Select | Yes | The section the class belongs to |
+| Subject | Select | Yes | The subject |
+| Part | Lecture / Lab | Yes | Which part of the subject this meeting covers |
+| Instructor | Select | Yes | Only instructors assigned to the subject are listed |
+| Room | Select | Yes | Room or laboratory |
+| Days | Checkboxes (one day when editing) | Yes | Every day the class meets |
+| Starts / Length / Ends | Time and length | Yes | The class must end after it starts |
+| Semester | (automatic) | — | Always the active semester |
 
-#### 16.3 Section Search (Student)
+#### 16.3 Section and Instructor Choice (Public)
 
-| Page | Field | Type | Required | Meaning |
-|------|-------|------|----------|---------|
-| Student Schedule | Section code | Text input (datalist) | Yes | Enter or select a section code (e.g., "BSIT-2A") to look up its schedule |
+| Page | Field | Type | Meaning |
+|------|-------|------|---------|
+| `/schedules` | Section tiles | Links | Tap a section to open its timetable |
+| `/schedules` | Or an instructor | Select + **Show timetable** | Opens that instructor's timetable |
 
 ---
 
 ### 17. Role and Permission Matrix
 
 | Capability | Administrator | Faculty | Student / Public (no account) |
-|-----------|--------------:|--------:|--------:|
-| View public pages | ✓ | ✓ | ✓ |
-| Login | ✓ | ✓ | — |
-| View admin dashboard (Mission Control) | ✓ | — | — |
-| Manage master data (faculty, student records, subjects, sections, rooms) | ✓ | — | — |
-| Set faculty availability constraints | ✓ | — | — |
-| View/edit schedule board | ✓ | — | — |
-| Auto-generate schedules | ✓ | — | — |
-| View conflict detection report | ✓ | — | — |
-| View schedule management table | ✓ | — | — |
-| Access evidence dashboard | ✓ | — | — |
-| Access system settings | ✓ | — | — |
-| Create database backups | ✓ | — | — |
-| View faculty dashboard (Mission Log) | — | ✓ | — |
-| View teaching schedule (grid/list) | — | ✓ | — |
-| Print teaching schedule | — | ✓ | — |
-| View any section or instructor timetable | ✓ | ✓ | ✓ |
-| View faculty roster | — | — | ✓ |
-| View programs list | — | — | ✓ |
-| View rooms list | — | — | ✓ |
-| View academic calendar | — | — | ✓ |
-| View public schedules (published only) | — | — | ✓ |
-
+|-----------|:-------------:|:-------:|:--------:|
+| View public pages (schedules, rooms, today, faculty, calendar, …) | ✓ | ✓ | ✓ |
+| Sign in, change own password | ✓ | ✓ | — |
+| Admin dashboard | ✓ | — | — |
+| Build, edit, auto-fill and publish schedules | ✓ | — | — |
+| Review conflicts and schedule status | ✓ | — | — |
+| Terms, class periods and the active semester | ✓ | — | — |
+| Room bookings and announcements | ✓ | — | — |
+| Master data and user accounts, password resets | ✓ | — | — |
+| Database backups | ✓ | — | — |
+| Settings (data environment, scheduling rules), evidence, audit log | ✓ | — | — |
+| Set any instructor's availability | ✓ | — | — |
+| Set own availability | — | ✓ | — |
+| Faculty dashboard and own teaching schedule (grid/list, print) | — | ✓ | — |
 
 ---
 
@@ -923,8 +840,9 @@ Complete list of all user-facing routes:
 3. Enter your username and password on the login page.
 4. Click **Sign In**.
 5. The system authenticates your credentials and redirects you to:
-   - Admin: `/admin/dashboard` (Mission Control)
-   - Faculty: `/faculty/dashboard` (Mission Log)
+   - Admin: `/admin/dashboard` (Dashboard)
+   - Faculty: `/faculty/dashboard` (Your teaching week)
+6. First sign-in with a temporary password: choose a new password when asked.
 
 #### Workflow B — Student views a schedule
 
@@ -935,57 +853,51 @@ Complete list of all user-facing routes:
 
 #### Workflow C — Faculty views their schedule
 
-1. Navigate to `.../login` from the homepage.
-2. Enter faculty credentials, click **Sign In**.
-3. Arrive at the Faculty Dashboard (Mission Log).
-4. Click **Schedule Matrix** in the Navigation Commands.
-5. The grid view of your assigned teaching schedule appears.
-6. Use the **Grid**/**List** toggle to switch views.
-7. Click **Print / PDF** to export.
+1. Sign in with your faculty account.
+2. On the dashboard, open **Teaching schedule** (or **My Schedule** in the menu).
+3. Use **Grid** or **List** to switch views.
+4. Click **Print / PDF** to print or save it.
 
-#### Workflow D — Administrator creates a schedule
+#### Workflow D — Administrator adds a class
 
-1. Log in as admin → arrive at `/admin/dashboard`.
-2. Click **Schedule Board** in the Operational Commands.
-3. Click **Add Schedule Manually**.
-4. Fill in: Section, Subject, Faculty, Room, Time Slot.
-5. Click **Create Schedule**.
-6. The board refreshes and shows the new schedule entry.
-7. If conflicts exist, check `/admin/conflicts` for details.
+1. Sign in as admin and open **Schedule Board**.
+2. Optionally choose the section under **Show**.
+3. Click **Add a class**, fill in section, subject, part, instructor, room, days and
+   time, then **Add class**.
+4. The class appears on the board as Draft. If a rule is broken, the form says why and
+   nothing is saved.
 
-#### Workflow E — Administrator auto-generates schedules
+#### Workflow E — Administrator auto-fills and publishes a section
 
-1. Log in as admin → arrive at `/admin/dashboard`.
-2. Click **Schedule Board** in the Operational Commands.
-3. Find the **Auto-generate** button group below the filter.
-4. Click the button for the section you want to auto-generate (e.g., "BSIT-2A").
-5. A message appears: "Generated N schedules." (where N is the count).
-6. Review the generated schedules on the board.
+1. On **Schedule Board**, choose the section under **Show**.
+2. Click **Auto-fill drafts for {section}**. The message lists what was added and what is
+   still to do; the **Hours check** table shows the remaining hours.
+3. Adjust classes by dragging them or with **Edit day, time, room or instructor**.
+4. In **Publishing**, click **Submit drafts for review**, **Approve pending**, then
+   **Publish approved** and confirm.
+5. If the data environment is still DEMO, published classes stay hidden from the public
+   site until you change it under **Settings** (6.9).
 
-#### Workflow F — Administrator manages faculty availability
+#### Workflow F — Administrator or instructor sets availability
 
-1. Log in as admin → arrive at `/admin/dashboard`.
-2. Click **Faculty Load Matrix** in the Operational Commands.
-3. Select a faculty member from the dropdown.
-4. View the time-slot grid for that faculty member.
-5. Click any time-slot button to toggle between "Available" (green) and "Unavailable" (red).
-6. The status message "Availability updated" appears at the top.
+1. Admin: open **Faculty Availability** and choose the instructor. Faculty: open **My
+   Availability**.
+2. Click each period the instructor cannot teach. Each change saves at once.
 
 #### Workflow G — Administrator manages master data
 
-1. Log in as admin → arrive at `/admin/dashboard`.
-2. Click **Master List** in the Operational Commands or sidebar.
-3. Click the tab for the entity you want to manage (Faculty, Students, Subjects, Sections, Rooms).
-4. View existing records in the table below.
-5. Click **Back up database** to create a backup before making changes.
+1. Open **Master List** and click **Back up database** before large changes.
+2. Choose the tab (Faculty, Students, Subjects, Sections, Rooms, Users).
+3. Click **Add {record}**, or **Edit** / **Delete** on a row.
+4. For new accounts, leave the password blank and give the user the temporary password
+   shown once.
 
 #### Workflow H — User logs out
 
-1. In any portal (admin/faculty/student), locate the sidebar header.
-2. Scroll to the bottom of the sidebar.
-3. Click the **Logout** button (red text with a logout SVG icon).
-4. The session cookie is cleared.
-5. You are redirected to the homepage (`/`).
+1. In the admin or faculty portal, go to the bottom of the sidebar (on phones, open the
+   menu first).
+2. Click **Logout**.
+3. The session cookie is cleared and you return to the homepage (`/`).
 
 #### Workflow I — User checks the academic calendar
 
@@ -997,57 +909,62 @@ Complete list of all user-facing routes:
 
 ### 19. Notifications, Validation, and Errors
 
-#### 19.1 Success Notifications (Verified UI)
+#### 19.1 Success Messages (Verified UI)
 
-Success messages appear in blue or green alert boxes at the top of the page:
-- `"Schedule created"` (blue) — after creating a schedule in the Schedule Board
-- `"Schedule updated successfully"` (green) — after dragging a schedule block
-- `"Schedule removed"` (green) — after deleting a schedule block
-- `"Availability updated"` (blue) — after toggling faculty availability
-- `"Generated N schedules."` (blue) — after auto-generating schedules
-- `"Record created successfully"` (green) — after creating master data
-- `"Backup created: {path}"` (green) — after database backup
+Green notices at the top of the page, for example:
+- "N draft meeting(s) added. Submit, approve and publish to show students." (class form)
+- "Class updated. It is back in Draft for review." (editing a class)
+- "{subject} moved to {day} {time}. It is back in Draft for review." (dragging a class)
+- "{section}: N draft meeting(s) added." (auto-fill)
+- "N of M class meeting(s) moved to Published." (publishing step)
+- "Class meeting deleted"
+- "Availability updated" (admin availability)
+- "Record created successfully" / "Record updated successfully" (Master List); new
+  accounts show their temporary password once
+- "Backup created: {path}"
 
-#### 19.2 Error Notifications (Verified UI)
+#### 19.2 Errors (Verified UI)
 
-Error messages appear in red alert boxes:
-- On login failure: `"Invalid credentials"` (HTTP 401) or `"An error occurred. Please try again."` (network error)
-- Rate limited: `"Too many login attempts. Please try again later."` (HTTP 429)
-- On schedule creation failure: The error message from the API response
-- On schedule move/delete failure: `"Move failed"` or `"Delete failed"` or the API error message
+Red notices:
+- Sign-in: "Invalid credentials", "Too many failed login attempts. Please try again
+  later.", or "An error occurred. Please try again." (network)
+- Schedule board: the server's reason, for example a room, instructor or section clash,
+  an unavailable instructor, an unassigned instructor, or a scheduling rule. A class
+  that fails is not saved.
+- Publishing step: each class that could not move, with its reason.
 
 #### 19.3 Validation (Verified Code Behavior)
 
-- **Login form:** Username and password must be non-empty (zod `min(1)`)
-- **Manual Schedule Form:** All five dropdowns (Section, Subject, Faculty, Room, Time Slot) are `required`
-- **Master List forms:** Fields validated per entity type (employee_id, first_name, last_name, email format, etc.)
-- **API rate limiting:** 5 login attempts per 15 minutes per IP address
+- **Sign-in:** username and password must not be empty.
+- **Class form:** every field is required and the class must end after it starts. The
+  server re-checks clashes and rules on every save.
+- **Master List:** fields are validated per record type (IDs, names, email format,
+  numbers in range).
+- **Change password:** at least 8 characters, entered twice.
 
 #### 19.4 Loading States
 
-- Login button shows `"Signing in..."` during submission
-- Schedule creation button shows `"Saving..."` during submission
-- Master List form submission blocks the form during processing
-
----
+- Sign-in button: "Signing in..." then "Signed in".
+- Class form, settings and rules: "Saving…".
+- Master List delete: "Deleting..."; Add sets: "Adding…".
 
 ### 20. Empty States
 
 | Page | Empty State Message |
 |------|--------------------|
 | Master List (any tab) | "No records yet. Use the form above to add one." |
-| Master List (table) | "{N} record(s)" shows even when N=0 |
-| Schedule Board (no schedules) | The board shows empty dashed-border slots for each time slot |
-| Faculty Availability (no slots) | Grid of buttons still loads (based on time slots from DB) |
-| Schedule Management (admin) | "No schedules yet. Use the Schedule Board to create draft schedules." |
+| Schedule Board (no classes) | "No classes yet. Use Add a class, or auto-generate drafts for a set." |
+| Conflicts | "No blocking conflicts detected." |
+| Schedule Status (admin) | "No schedules yet. Use the Schedule Board to create draft schedules." |
+| Admin dashboard bookings | "Nothing booked." |
+| Faculty dashboard | "No classes today." |
+| My Availability (no periods) | "No class periods have been set up yet." |
 | Home (`/`) | Section card: "This semester's timetable has not been published yet."; Right now: "No classes in session." |
 | Public Schedules (`/schedules`) | Amber box: "This semester's timetable has not been published yet." |
 | Public Term Schedules (`/schedules/{term}`) | Amber box: "No classes have been published for this academic year..." |
 | Today (`/today`) | "No published classes meet today." with a link to the weekly schedules |
 | Announcements | "There are no announcements right now." |
 | Courses / Sections / Departments | A card with the empty message, or "No match for …" after a search |
-| Student Schedule (no classes) | Grid shows time-slot table with empty cells; List shows "No classes scheduled." card in gray |
-| Schedule List (filtered, no results) | "No classes scheduled." card centered with gray text |
 
 ---
 
@@ -1064,19 +981,20 @@ Error messages appear in red alert boxes:
 - On the homepage, the section picker, the Right now panel and the three At a glance
   tiles stack in one column on phones.
 
-#### 21.2 Mobile Sidebar Behavior
-- The sidebar in portal pages has a toggle button (chevron icons) visible on `lg:hidden`.
-- Desktop: Sidebar is always expanded (72px margin).
-- Collapsed mode: Sidebar shrinks to icon-only width (5rem margin).
-- The toggle button is always visible for collapsing/expanding.
+#### 21.2 Portal Sidebar on Small Screens
+
+- Below the `lg` breakpoint the sidebar is hidden; the menu button at the top ("Open
+  navigation menu") opens it as a drawer, and **X** ("Close navigation menu") or choosing
+  a page closes it.
+- On wide screens the sidebar is always shown. The chevron button collapses it to icons
+  ("Collapse sidebar" / "Expand sidebar").
 
 #### 21.3 Mobile Schedule Viewing
-- Schedule Grid and List components use `overflow-x-auto` for horizontal scrolling on small screens.
-- The grid table has `min-w-[900px]` to accommodate all columns.
-- Faculty/Student schedule pages show the same grid/list toggle on all screen sizes.
-
-**Not verified:**
-- Whether the mobile experience is fully optimized or whether there are intentional mobile-only layouts.
+- Public timetables (`/schedules`, a room's page) show a grid on wide screens and one
+  list per day on phones.
+- The faculty schedule grid and the schedule board scroll sideways on small screens;
+  the faculty **List** view is easier to read on a phone.
+- Wide tables (class lists, admin tables) scroll sideways inside their card.
 
 ---
 
@@ -1149,8 +1067,8 @@ Error messages appear in red alert boxes:
 | Student | A BSIT student enrolled in a section; sees their personal schedule after login |
 | Room | A physical space (classroom/lab) with a code, name, and capacity; assigned to schedules |
 | Building | A structure containing rooms; rooms are grouped under buildings |
-| Schedule | A time-slot assignment linking a section, subject, faculty, room, and time slot |
-| Time Slot | A day + start/end time window (e.g., Monday 08:30–09:30) |
+| Schedule (class meeting) | One meeting of a subject part (lecture or lab) for a section, with an instructor, room, day, start and end time |
+| Class period | A day + start/end time window set under Terms & Periods (e.g. Monday 8:30–9:30 AM) |
 | Conflict | A scheduling clash (same faculty, room, or section at the same time) — detected automatically |
 | Blocking Conflict | A conflict that prevents a schedule from being published (spec §34) |
 | DRAFT | Initial status of a newly created schedule |
@@ -1158,9 +1076,8 @@ Error messages appear in red alert boxes:
 | DEMO | Sample/seed data not authorized for production display (spec §63) |
 | VERIFIED | Data confirmed against an authoritative source |
 | PRODUCTION | Live institutional data (not sample/seed) |
-| Mission Control | Admin dashboard name |
-| Mission Log | Faculty and Student dashboard name |
-| Telemetry Bar | Top status bar showing term, week, health, and conflict count |
+| Term bar | Strip at the top of the admin dashboard showing the term, week and conflict count |
+| Set | Another word for section on the schedule board (e.g. BSIT-1A) |
 | Data Environment | A badge on records indicating whether they are PRODUCTION, VERIFIED, or DEMO |
 
 ---
@@ -1168,20 +1085,18 @@ Error messages appear in red alert boxes:
 ### 26. Quick Reference
 
 #### Administrator
-1. Navigate to `.../login`
-2. Enter admin credentials, click **Sign In**
-3. Arrive at **Mission Control** (`/admin/dashboard`)
-4. Use **Operational Commands** to access Master List, Schedule Board, Faculty Availability, or Audit Logs
-5. Manage data, create/edit/delete schedules, set availability, detect conflicts
-6. Click **Logout** in the sidebar when finished
+1. Click **Sign-in**, enter your admin credentials, click **Sign In**
+2. Arrive at the **Dashboard** (`/admin/dashboard`) and check **Needs attention**
+3. Build classes on the **Schedule Board**, then submit, approve and publish them
+4. Use the sidebar for terms, bookings, announcements, master data and settings
+5. Click **Logout** in the sidebar when finished
 
 #### Faculty
-1. Navigate to `.../login`
-2. Enter faculty credentials, click **Sign In**
-3. Arrive at **Mission Log** (`/faculty/dashboard`)
-4. Click **Schedule Matrix** to view teaching schedule
-5. Use **Grid/List** toggle and **Print / PDF** as needed
-6. Click **Logout** when finished
+1. Click **Sign-in**, enter your faculty credentials, click **Sign In**
+2. Arrive at **Your teaching week** (`/faculty/dashboard`)
+3. Open **My Schedule**; use **Grid/List** and **Print / PDF** as needed
+4. Mark periods you cannot teach under **My Availability**
+5. Click **Logout** when finished
 
 #### Student (no account)
 1. Open the homepage
@@ -1191,26 +1106,19 @@ Error messages appear in red alert boxes:
 
 ---
 
-### 27. Verified Limitations / Unverified Features
+### 27. Known Limitations
 
 | Feature | Status | Notes |
 |--------|--------|-------|
-| Schedule creation (admin) | Verified UI | Via ManualScheduleForm on Schedule Board |
-| Schedule editing (admin) | Verified UI | Drag-and-drop on Schedule Board |
-| Schedule deletion (admin) | Verified UI | Trash2 icon on Schedule Board (with confirm) |
-| Schedule auto-generation (admin) | Verified UI | Per-section buttons on Schedule Board |
-| Schedule status change (admin) | Not verified | Status workflow (DRAFT→PUBLISHED) described in code but no UI control found for transitioning status |
-| Conflict resolution (admin) | Not verified | Conflicts are displayed but no UI exists to resolve them directly |
-| Master data editing (admin) | Verified UI | Create forms exist in Master List tabs |
-| Master data editing (admin) | Not verified | No inline edit or delete controls visible for existing records |
-| Faculty editing (admin via Master List) | Not verified | Creation form exists; edit/delete controls not found |
-| Student schedule sharing (student) | Verified UI | Section search feature |
-| Email notifications | Not verified | No email UI or notification center found |
-| Real-time updates | Not verified | Data loaded via initial fetch + manual refresh; no WebSocket or polling observed |
-| Mobile app | Not verified | No PWA manifest or mobile-specific routes found |
-| CSV export | Not verified | No export controls found in any page |
-| Dark mode toggle | Not available | The app uses one light theme; there is no dark mode |
-| Profile editing | Not verified | No user profile edit pages found for any role |
+| Self-service password reset | Not available | An administrator resets it (see 5.6) |
+| Editing a published class | By design | Published classes are locked; cancel and add a replacement |
+| Email notifications | Not available | No email is sent by the system |
+| Real-time updates | Not available | Pages show data as of when they were opened; reload to refresh |
+| Data export | Print only | Timetables print or save as PDF; there is no CSV export |
+| Dark mode | Not available | The app uses one light theme |
+| Profile editing | Not available | Users can only change their password; admins edit records in the Master List |
+| Student password field | Unused | The Master List student form shows **Login Password**, but students cannot sign in |
+| Room bookings and announcements | Needs migration 003 | Until it is applied, those pages show a notice instead of the form |
 
 ---
 
@@ -1228,13 +1136,13 @@ Source file: app/login/page.tsx, components/LoginForm.tsx
 API: app/api/auth/login/route.ts
 Evidence type: Verified UI + Verified code behavior
 
-Feature: Admin dashboard with telemetry, metric cards, quick links
+Feature: Admin dashboard with term bar, needs-attention notices, status counts, manage links
 Frontend route: /admin/dashboard
 Source file: app/admin/dashboard/page.tsx
-Components: components/PortalLayout.tsx, components/DashboardComponents.tsx
+Components: components/PortalLayout.tsx, components/TermBar.tsx
 Evidence type: Verified UI
 
-Feature: Master List with tabs for faculty/students/subjects/sections/rooms
+Feature: Master List with tabs for faculty/students/subjects/sections/rooms/users, edit, delete, backups, password resets
 Frontend route: /admin/master-list
 Source file: app/admin/master-list/page.tsx
 Form: components/MasterListForm.tsx
@@ -1245,10 +1153,10 @@ Frontend route: /admin/faculty-availability
 Source file: app/admin/faculty-availability/page.tsx
 Evidence type: Verified UI
 
-Feature: Schedule Board with drag-and-drop and manual entry
+Feature: Schedule Board with class form, drag-and-drop, auto-fill, hours check and publishing
 Frontend route: /admin/schedule-board
 Source file: app/admin/schedule-board/page.tsx
-Board: components/ScheduleBoard.tsx, components/ManualScheduleForm.tsx
+Board: components/ScheduleBoard.tsx, components/ClassForm.tsx
 Evidence type: Verified UI
 
 Feature: Admin conflict detection report
@@ -1266,9 +1174,10 @@ Frontend route: /admin/evidence
 Source file: app/admin/evidence/page.tsx
 Evidence type: Verified UI
 
-Feature: System settings table
+Feature: Settings: data environment, scheduling rules, settings table, go-live checklist
 Frontend route: /admin/settings
 Source file: app/admin/settings/page.tsx
+Components: components/admin/DataEnvironmentForm.tsx, components/admin/SchedulingRulesForm.tsx
 Evidence type: Verified UI
 
 Feature: Faculty public roster
@@ -1276,7 +1185,7 @@ Frontend route: /faculty
 Source file: app/faculty/page.tsx
 Evidence type: Verified UI
 
-Feature: Faculty dashboard (Mission Log)
+Feature: Faculty dashboard (Your teaching week)
 Frontend route: /faculty/dashboard
 Source file: app/faculty/dashboard/page.tsx
 Evidence type: Verified UI
@@ -1284,7 +1193,12 @@ Evidence type: Verified UI
 Feature: Faculty teaching schedule (grid/list, print)
 Frontend route: /faculty/schedule
 Source file: app/faculty/schedule/page.tsx
-Components: components/ScheduleGrid.tsx, components/ScheduleList.tsx
+Components: components/TimeGrid.tsx, components/ScheduleList.tsx
+
+Feature: Faculty availability
+Frontend route: /faculty/availability, /admin/faculty-availability
+Source file: app/faculty/availability/page.tsx, components/faculty/AvailabilityGrid.tsx
+Evidence type: Verified UI
 Evidence type: Verified UI
 
 Feature: Public class schedule finder (by section or instructor), print
@@ -1343,9 +1257,9 @@ Frontend route: /login
 Source file: lib/modules/mod-01-auth/session.ts, lib/modules/mod-01-auth/service.ts
 Evidence type: Verified code behavior
 
-Feature: Middleware route protection
-Frontend route: (all routes)
-Source file: middleware.ts
+Feature: Route protection and forced password change
+Frontend route: /admin/*, /faculty/*
+Source file: proxy.ts
 Evidence type: Verified code behavior
 
 Feature: Course badge categorization (SE/NET/SYS/GEN)
@@ -1360,8 +1274,8 @@ Feature: Sidebar with collapsed/expanded toggle, persistence
 Components: components/PortalLayout.tsx
 Evidence type: Verified UI
 
-Feature: Telemetry/status bar on dashboards
-Components: components/TelemetryBar.tsx
+Feature: Term bar on the admin dashboard
+Components: components/TermBar.tsx
 Evidence type: Verified UI
 
 Feature: Schedule view toggle (Grid/List)
@@ -1369,7 +1283,7 @@ Components: components/PortalLayout.tsx (ViewToggle)
 Evidence type: Verified UI
 
 Feature: Schedule data fetching via API
-API: lib/api/client.ts (scheduleApi, facultyApi, studentApi)
+API: lib/api/client.ts (scheduleApi, facultyApi)
 Evidence type: Verified code behavior
 ```
 
@@ -1377,9 +1291,6 @@ Evidence type: Verified code behavior
 
 ### 29. Final Verification
 
-All routes and features documented above were inspected from the repository at commit db7f803, with the exception of the newly-added `/user-guidelines` page (added after db7f803 at commit 5e5b29a) and its footer link, both of which were verified live at the production URL.
-
-**Live verification:**
-- `https://class-schedule-management-system-for-1myk.onrender.com/user-guidelines` — HTTP 200, title "User Guidelines — TRAC BSIT CSMS"
-- `https://class-schedule-management-system-for-1myk.onrender.com/` — footer contains "User Guidelines" link
-- Build (`npm run build`) succeeded with 29 routes including `/user-guidelines`
+Sections 4–21, 26–28 were checked against the source on 2026-11-30 (branch
+`docs/admin-faculty-guide`, after the public-site redesign in PR #51). Admin and faculty
+behavior was read from the code, not clicked through on the live site.
