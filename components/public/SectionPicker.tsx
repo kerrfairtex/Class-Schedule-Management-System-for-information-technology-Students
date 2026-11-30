@@ -41,13 +41,16 @@ export function SectionPicker({
                       href={`/schedules?section=${encodeURIComponent(s.code)}`}
                       aria-current={active ? 'page' : undefined}
                       aria-label={`${s.code}, ${n} classes a week`}
-                      className={`inline-flex min-h-[40px] items-center rounded-md border px-3 text-sm font-semibold ${
+                      className={`flex min-h-[48px] min-w-[5.5rem] flex-col justify-center rounded-lg border px-3 py-1.5 leading-tight ${
                         active
                           ? 'border-lagoon bg-lagoon text-white'
-                          : 'border-line-strong bg-surface text-ink hover:border-lagoon hover:text-lagoon'
+                          : 'border-line-strong bg-surface text-ink hover:border-lagoon hover:bg-lagoon-50 hover:text-lagoon'
                       }`}
                     >
-                      {s.code}
+                      <span className="text-sm font-bold">{s.code}</span>
+                      <span className={`text-xs ${active ? 'text-white/90' : 'text-muted'}`}>
+                        {n} {n === 1 ? 'class' : 'classes'}
+                      </span>
                     </Link>
                   </dd>
                 );

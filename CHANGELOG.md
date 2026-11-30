@@ -6,6 +6,23 @@
 - **Removed:** the "Login Password" field from the Add student form. Students have no
   accounts, and the server already ignored the value.
 
+### Public site look
+- **Changed:** the homepage has a teal hero over the IT building photo, the section
+  picker and "Right now" panel as raised white cards, and three linked stat tiles
+  (classes in session, rooms free, sections published).
+- **Changed:** section buttons are larger tiles that show each section's weekly class
+  count (homepage and /schedules).
+- **Changed:** the public header has a college name strip, an icon mark and an
+  outlined Sign-in button; the footer is dark teal.
+- **Changed:** every other public page opens with the same teal title band
+  (`PageHero`), and its lists, tables and panels are raised white cards. Pages that
+  used a bare `<div>` now use `<main>`; Title Case headings are now sentence case.
+- **Removed:** the count-up animation on Courses, Departments and Sections, and the
+  now-unused `usePrefersReducedMotion` hook.
+- **Docs:** the user guide's public-site sections (landing page, student guide,
+  schedules, rooms, programs, calendar, information pages, navigation, buttons,
+  workflows, empty states, mobile and accessibility) describe the current pages.
+
 ### Scheduling rules
 - **Added:** Settings → Scheduling rules: school day (default 7:00 AM–7:00 PM),
   instructor hours per week (24) and per day (8), and hours in a row without a
