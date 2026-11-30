@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Public site look
+- **Changed:** the homepage has a teal hero over the IT building photo, the section
+  picker and "Right now" panel as raised white cards, and three linked stat tiles
+  (classes in session, rooms free, sections published).
+- **Changed:** section buttons are larger tiles that show each section's weekly class
+  count (homepage and /schedules).
+- **Changed:** the public header has a college name strip, an icon mark and an
+  outlined Sign-in button; the footer is dark teal.
+
 ### Scheduling rules
 - **Added:** Settings → Scheduling rules: school day (default 7:00 AM–7:00 PM),
   instructor hours per week (24) and per day (8), and hours in a row without a

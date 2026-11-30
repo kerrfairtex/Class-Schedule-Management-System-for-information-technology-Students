@@ -35,6 +35,9 @@ const config: Config = {
       maxWidth: {
         prose: '68ch',
       },
+      boxShadow: {
+        card: '0 1px 2px rgb(15 42 46 / 0.06), 0 6px 20px rgb(15 42 46 / 0.07)',
+      },
     },
   },
   plugins: [],
