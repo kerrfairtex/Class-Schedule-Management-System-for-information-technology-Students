@@ -22,6 +22,9 @@
 - **Docs:** the user guide's public-site sections (landing page, student guide,
   schedules, rooms, programs, calendar, information pages, navigation, buttons,
   workflows, empty states, mobile and accessibility) describe the current pages.
+- **Docs:** the user guide's sign-in, administrator and faculty sections match the
+  current portal (menus, dashboard, schedule board workflow, master list, settings,
+  password change and reset); references to removed files and old screen names are gone.
 
 ### Scheduling rules
 - **Added:** Settings → Scheduling rules: school day (default 7:00 AM–7:00 PM),
