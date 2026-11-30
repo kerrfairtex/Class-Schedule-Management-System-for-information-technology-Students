@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Master List
+- **Removed:** the "Login Password" field from the Add student form. Students have no
+  accounts, and the server already ignored the value.
+
 ### Public site look
 - **Changed:** the homepage has a teal hero over the IT building photo, the section
   picker and "Right now" panel as raised white cards, and three linked stat tiles

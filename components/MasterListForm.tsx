@@ -269,9 +269,6 @@ export function MasterListForm({
             error={fieldErrors.student_id}
             hint="e.g. 2022-0001 or 20250001"
           />
-          {mode === 'create' && (
-            <Field name="password" label="Login Password" placeholder="Leave blank to generate a temporary password" error={fieldErrors.password} />
-          )}
           <Field name="first_name" label="First Name" required defaultValue={defaults.first_name} error={fieldErrors.first_name} />
           <Field name="last_name" label="Last Name" required defaultValue={defaults.last_name} error={fieldErrors.last_name} />
           <Field name="email" label="Email" type="email" defaultValue={defaults.email} error={fieldErrors.email} />
