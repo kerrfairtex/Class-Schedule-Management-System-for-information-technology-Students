@@ -20,7 +20,7 @@ export default async function Page() {
   return (
     <DetailPage
       active="/schedules"
-      title="Class Sections Scheduled"
+      title="Class sections scheduled"
       subtitle="Published classes this semester"
       items={items}
       emptyText="No class schedules have been published for this semester yet. Check back after the department releases the official timetable."

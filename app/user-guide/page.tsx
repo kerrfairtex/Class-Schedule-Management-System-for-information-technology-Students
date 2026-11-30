@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { renderMarkdown } from "@/lib/markdown";
+import { PageHero } from '@/components/public/PageHero';
 import { PublicHeader } from '@/components/public/PublicHeader';
 import { PublicFooter } from '@/components/public/PublicFooter';
 
@@ -22,17 +23,17 @@ export default function UserGuidePage() {
   return (
     <div className="min-h-screen">
       <PublicHeader />
-      <div className="mx-auto max-w-5xl px-6 py-12">
-        <div className="mb-6">
+      <main>
+        <PageHero
+          width="max-w-5xl"
+          eyebrow="User guide"
+          title="Class Schedule Management System"
+          lead="How to use the public pages and the staff portal."
+        />
+        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+          <article className="user-guide rounded-xl border border-line bg-surface p-5 shadow-card sm:p-8" dangerouslySetInnerHTML={{ __html: html }} />
         </div>
-        <h1 className="mb-2 text-4xl font-bold text-ink">
-          Class Schedule Management System
-        </h1>
-        <p className="mb-10 text-lg text-muted">
-          Complete User Guide — based on the verified frontend implementation
-        </p>
-        <article className="user-guide" dangerouslySetInnerHTML={{ __html: html }} />
-      </div>
+      </main>
       <PublicFooter />
     </div>
   );

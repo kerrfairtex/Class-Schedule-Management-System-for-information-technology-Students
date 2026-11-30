@@ -20,5 +20,5 @@ export default async function Page() {
     title: `${r.code} · ${r.name}`,
     meta: `${Number(r.faculty_count)} faculty`,
   }));
-  return <DetailPage title="Academic Departments" subtitle="Departments under TRAC BSIT" items={items} />;
+  return <DetailPage title="Academic departments" subtitle="Departments under TRAC BSIT" items={items} />;
 }

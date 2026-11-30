@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PageHero } from '@/components/public/PageHero';
 import { PublicHeader } from '@/components/public/PublicHeader';
 import { PublicFooter } from '@/components/public/PublicFooter';
 import { notFound } from 'next/navigation';
@@ -61,46 +62,49 @@ export default async function TermSchedules({ params }: PageProps) {
   return (
     <div className="min-h-screen">
       <PublicHeader active="/schedules" />
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
-        <Link href="/schedules/archive" className="link text-sm">
-          All academic years
-        </Link>
-        <h1 className="page-title mt-2">A.Y. {year.label}</h1>
-        <p className="page-lead mb-8">{semesters.map((s) => s.name).join(', ')}</p>
+      <main>
+        <PageHero
+          width="max-w-5xl"
+          back={{ href: '/schedules/archive', label: 'All academic years' }}
+          title={`A.Y. ${year.label}`}
+          lead={semesters.map((s) => s.name).join(', ')}
+        />
+        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
 
-        {published.length === 0 ? (
-          <p className="notice-warning max-w-prose">
-            No classes have been published for this academic year. Schedules appear here after the department
-            approves and publishes them.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-          <table className="data-table min-w-[640px]">
-            <thead>
-              <tr>
-                <th>Section</th>
-                <th>Day</th>
-                <th>Time</th>
-                <th>Subject</th>
-                <th>Faculty</th>
-                <th>Room</th>
-              </tr>
-            </thead>
-            <tbody>
-              {published.map((p) => (
-                <tr key={p.id}>
-                  <td className="font-medium">{p.section_code}</td>
-                  <td className="capitalize">{p.day_of_week}</td>
-                  <td>{p.start_time}–{p.end_time}</td>
-                  <td>{p.subject_code} {p.subject_name}</td>
-                  <td>{p.faculty_name}</td>
-                  <td>{p.room_code}</td>
+          {published.length === 0 ? (
+            <p className="notice-warning max-w-prose">
+              No classes have been published for this academic year. Schedules appear here after the department
+              approves and publishes them.
+            </p>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-line bg-surface shadow-card">
+            <table className="data-table min-w-[640px]">
+              <thead>
+                <tr>
+                  <th>Section</th>
+                  <th>Day</th>
+                  <th>Time</th>
+                  <th>Subject</th>
+                  <th>Faculty</th>
+                  <th>Room</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-        )}
+              </thead>
+              <tbody>
+                {published.map((p) => (
+                  <tr key={p.id}>
+                    <td className="font-medium">{p.section_code}</td>
+                    <td className="capitalize">{p.day_of_week}</td>
+                    <td>{p.start_time}–{p.end_time}</td>
+                    <td>{p.subject_code} {p.subject_name}</td>
+                    <td>{p.faculty_name}</td>
+                    <td>{p.room_code}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            </div>
+          )}
+        </div>
       </main>
       <PublicFooter />
     </div>

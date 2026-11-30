@@ -9,7 +9,7 @@
 
 The Class Schedule Management System (CSMS) is a department-level academic scheduling Management Information System (MIS) built for the **Tawi-Tawi Regional Agricultural College (TRAC)**, specifically for the **Bachelor of Science in Information Technology (BSIT)** program under the **Institute of Computing Studies**.
 
-The system runs as a Next.js web application with a local-first SQLite backend. It is currently in active development and has **not** been formally adopted as an official institutional platform (per spec §47, displayed on the homepage footer).
+The system runs as a Next.js web application with a local-first SQLite backend. It is currently in active development and has **not** been formally adopted as an official institutional platform (per spec §47, stated in the footer of every public page).
 
 **Live URL:** `https://class-schedule-management-system-for-1myk.onrender.com`
 
@@ -44,7 +44,7 @@ Two roles sign in; students use the public site without an account:
 https://class-schedule-management-system-for-1myk.onrender.com
 ```
 
-**Step 2:** Students: click **Find my class schedule** or **Free rooms now**; no account needed. Administrators and faculty: click **Sign-in** in the navbar (leads to `/login`).
+**Step 2:** Students: tap your section under **Choose your section** on the homepage, or use **Schedules**, **Today** or **Rooms** in the menu; no account needed. Administrators and faculty: click the **Sign-in** button at the top right (leads to `/login`).
 
 **Step 3:** On the login page, enter your credentials and click **Sign In**.
 
@@ -56,57 +56,65 @@ https://class-schedule-management-system-for-1myk.onrender.com
 
 ### 4. Landing Page
 
-**Verified UI** (from `app/page.tsx`):
+**Verified UI** (from `app/page.tsx`, `components/public/PublicHeader.tsx`, `components/public/PublicFooter.tsx`):
 
-The landing page at `/` is publicly accessible. It is structured as follows:
+The landing page at `/` is public. Every number on it comes from the database at the
+moment the page is opened; nothing is hardcoded. The public site uses one light theme
+(white and pale grey with lagoon teal, seagrass green and sand accents).
 
-#### 4.1 Navigation Bar (top)
-- **Left:** Institution name (TRAC) and department code/location — non-clickable branding.
-- **Desktop:** **Schedules**, **Rooms**, **Faculty**, **About**, and **Sign-in** (`/login`).
-- **Mobile:** **Schedules**, **Rooms** and **Sign-in**.
+#### 4.1 Header (every public page)
+- **Top strip** (dark teal): the college name; on wider screens also the Institute of
+  Computing Studies.
+- **Brand:** a teal calendar icon with **TRAC BSIT / Class schedules**. Links to `/`.
+- **Menu:** **Schedules**, **Today**, **Rooms**, **Faculty**, **Courses**, **Calendar**,
+  **Contact**. The current page is underlined in teal.
+- **Sign-in:** outlined teal button at the right, linking to `/login`.
+- The header stays at the top of the screen while you scroll.
 
-#### 4.2 Hero Section
-- Large heading: **Class Schedule Management System**
-- Descriptive text about the department-level MIS
-- **Get Started →** button (links to `/login`)
+#### 4.2 Hero
+- Dark teal band over a photo of the Information Technology building.
+- Today's campus date and time, then the heading **Find your class.** and a one-line
+  description ("No account needed").
+- **Choose your section** card: one tile per section, grouped by year level. Each tile
+  shows the section code and how many classes it meets per week (e.g. "BSIT-2A,
+  12 classes"). Tapping a tile opens `/schedules?section=…`.
+- If nothing is published this semester, the card shows "This semester's timetable has
+  not been published yet." instead of the tiles.
 
-#### 4.3 TRAC BSIT at a Glance (Stats Cards — Verified UI)
-Four cards displaying:
-- **4** Academic Departments (icon: MapPin)
-- **12** Active Faculty Members (icon: Users)
-- **38** Courses Offered (icon: BookOpen)
-- **156** Class Sections Scheduled (icon: Calendar)
+#### 4.3 Right now panel
+White card beside the section picker (below it on phones):
+- **Right now:** classes in session, highlighted in sand, with subject, section, room
+  (links to the room) and end time; or "No classes in session."
+- **Coming up today:** the next three classes with start times.
+- **All of today** link to `/today`.
 
-These values are hardcoded in the source (`app/page.tsx`), not pulled from the database.
+#### 4.4 At a glance tiles
+Three tiles overlapping the bottom of the hero. Each is a link:
+- **Classes in session now** → `/today`
+- **Rooms free right now** ("N of M") → `/rooms`
+- **Section timetables published** → `/schedules`
 
-#### 4.4 Key Features (Feature Cards)
-Three feature cards:
-- **Secure & Private** — Local-first architecture, role-based access control
-- **Intelligent Scheduling** — Automated conflict detection, resource optimization
-- **Multi-Portal Access** — Dedicated admin/faculty/student interfaces
+#### 4.5 Announcements and program
+- **Announcements:** the three newest current notices (pinned ones marked **Pinned**),
+  with **See all** linking to `/announcements`.
+- **BSIT at TRAC:** short description of the program and college, with an
+  **About the program** button linking to `/about`.
 
-#### 4.5 TRAC Institutional Information
-- **Tawi-Tawi Regional Agricultural College** — with VERIFIED badge
-- Institutional facts: BP Blg. 384, established 1983, location Nalil, Bongao
-- Source: TRAC official website (SRC-TRAC-WEB, accessed 2026-08-31)
+#### 4.6 Footer (every public page)
+Dark teal, three columns:
+1. **TRAC BSIT class schedules:** institute and college, plus the notice that the system
+   is not yet formally adopted as an official institutional platform.
+2. **Students:** Class schedules, Today's classes, Room availability, Announcements,
+   Academic calendar. **About:** About TRAC BSIT, User guide, Sign-in.
+3. **Contact TRAC:** Office of the Registrar (registrar@trac.edu.ph), Office of Admission
+   (admission@trac.edu.ph, 0951 733 7474), Office of the President (op@trac.edu.ph).
 
-#### 4.6 BSIT Program Information
-- Bachelor of Science in Information Technology program listing
-- Institute: Institute of Computing Studies
-- Program effective: first semester of school year 2018-2019
+Bottom line: copyright and the developer names, linking to `/developers`.
 
-#### 4.7 System Status Disclaimer
-Amber banner stating the system is in development and not formally adopted institutionally.
-
-#### 4.8 Footer
-Three columns:
-1. **Quick Links:** Home, Login, About, Evidence, Contact, User Guidelines
-2. **Portals:** Admin, Faculty, Student
-3. **Institutional Contact:** Office of the President (op@trac.edu.ph), Office of the Registrar (registrar@trac.edu.ph), Office of Admission (admission@trac.edu.ph, 0951-733-7474)
-
-Plus developer attribution: "Developers: Jimlani Paiji K., Albashrie Mashul A., Haidin Magbanua S., Jemmarie Ubias A., Aizalyn Kasim D." linking to `/developers`.
-
----
+#### 4.7 Other public pages
+Every other public page starts with the same **teal title band**: the page title, a
+short description and, on sub-pages, a back link (for example **All rooms** or
+**All academic years**). Lists, tables and panels below it are white cards.
 
 ### 5. Login and Authentication
 
@@ -558,15 +566,16 @@ yet published are counted and flagged.
 ### 8. Student Guide (public site, no account)
 
 Students do **not** have accounts. Everything a student needs is on the public site,
-reachable from the landing page and from the navigation bar on every public page.
+reachable from the landing page and from the menu in the header of every public page.
 Only classes that the department has **published** (and whose data is marked VERIFIED
 or PRODUCTION) appear.
 
 #### 8.1 Find your class schedule — `/schedules`
 
-1. Open the site and click **Find my class schedule** (or **Class Schedules** in the menu).
-2. Under **Find your schedule**, tap your section (grouped by year level). The number
-   in brackets is how many class meetings it has per week.
+1. Open the site and tap your section under **Choose your section** (or open
+   **Schedules** in the menu).
+2. Sections are grouped by year level. Each tile shows how many class meetings the
+   section has per week.
 3. Your weekly timetable appears: a grid on computers, one list per day on phones.
    The current class period is highlighted.
 4. Below it, the **Class list** shows subject, instructor, day, time and room.
@@ -574,7 +583,7 @@ or PRODUCTION) appear.
    to save or share it.
 
 To see an instructor's timetable instead, choose them under **Or an instructor** and
-click **Show** (`/schedules?faculty={id}`). Room and instructor names in a timetable
+click **Show timetable** (`/schedules?faculty={id}`). Room and instructor names in a timetable
 are links.
 
 If nothing is published yet, the page says so. Past years are under
@@ -584,9 +593,10 @@ If nothing is published yet, the page says so. Past years are under
 
 - Each room card shows **Free now** or **In use** on the campus clock (Philippine
   time), with the current or next class.
-- **Find a free room**: choose a day and class period, then **Search**. Free rooms are
-  highlighted.
-- Click a room to see its weekly schedule, with free periods marked.
+- **Find a free room**: choose a **Date** and **Period**, then **Search**. Rooms free
+  then get a green border and a **Free then** label.
+- Click a room to see its **Weekly classes** and **Upcoming bookings** (exams and
+  events).
 
 Availability reflects the published class schedule only; a room may still be booked for
 an exam or event.
@@ -603,9 +613,13 @@ an exam or event.
 | Page | What it shows |
 |---|---|
 | `/faculty` | Instructors, their subjects, and a link to each teaching schedule |
-| `/courses` | Subjects in the BSIT curriculum |
+| `/courses` | Subjects in the BSIT curriculum, with a search box |
+| `/sections` | Sections with published classes this semester |
+| `/departments` | Academic departments |
+| `/programs` | Programs offered under the Institute of Computing Studies |
 | `/academic-calendar` | Academic years and the current term |
-| `/contact` | Department contact channels |
+| `/contact` | TRAC office contacts |
+| `/about`, `/about/evidence` | About the system, and the sources behind its institutional facts |
 
 If a student opens the old `/student/...` links, they are redirected to `/schedules`.
 Signing in with an old student account shows a message pointing to the public pages.
@@ -614,50 +628,34 @@ Signing in with an old student account shows a message pointing to the public pa
 
 #### 9.1 Public Schedules — `/schedules`
 
-**Verified UI** (from `app/schedules/page.tsx`):
-
-This is a **public page** (no login required). It lists all academic years.
+**Verified UI** (from `app/schedules/page.tsx`). Public; see 8.1 for how students use it.
 
 **Page structure:**
-- **← All academic years** link (links to `/` on the term page)
-- **Title:** "Class Schedules"
-- **Description:** "Per spec §35, only PUBLISHED schedules appear publicly."
-- **Count display:** "Currently N schedule(s) have been published."
+- Teal title band: **Class schedules**, the current term, "The published timetable for
+  every section. No account needed."
+- **Find a schedule** card: **Choose your section** tiles, then **Or an instructor**
+  (dropdown) and **Show timetable**.
+- After choosing: the weekly timetable, **Print timetable**, and the **Class list**
+  table (Subject, Part, Instructor or Section, Day, Time, Room).
+- Footnote linking to the academic calendar and **past academic years**.
 
-**Academic Years list:**
-- Each year is a clickable card showing the year label (e.g., "AY 2024-2025")
-- Active/current year has a "Current" badge (green)
-- Clicking a year navigates to `/schedules/{yearId}`
+**Empty state:** "This semester's timetable has not been published yet." with a link to
+contact the department. An unknown section or instructor shows "That section or
+instructor has no published classes this semester."
 
-**Empty state message:**
-"Schedules appear here only after they have been validated, approved, and published by an authorized CSMS administrator (spec §32–§34)."
+#### 9.2 Past academic years — `/schedules/archive` and `/schedules/[term]`
 
-#### 9.2 Term-Specific Schedules — `/schedules/[term]`
+**Verified UI** (from `app/schedules/archive/page.tsx`, `app/schedules/[term]/page.tsx`):
 
-**Verified UI** (from `app/schedules/[term]/page.tsx`):
+- `/schedules/archive`: title band **Schedules by academic year** with a back link to
+  **Class schedules**; one card per academic year ("A.Y. 2025-2026"), the current one
+  marked **Current**.
+- `/schedules/[term]` (`[term]` is the academic year ID): title band **A.Y. {label}**
+  with the semester names and a back link **All academic years**; a table of published
+  classes (Section, Day, Time, Subject, Faculty, Room).
 
-Dynamic route where `[term]` is the academic year ID.
-
-**Page structure:**
-- **← All academic years** link (back to `/schedules`)
-- **Year label** as H1 (e.g., "2024-2025")
-- **Semester names** listed below the title
-
-**Schedule table (if published schedules exist):**
-| Column | Description |
-|--------|-------------|
-| Day | Day of week (capitalized) |
-| Time | Start–end time |
-| Subject | Subject code + name |
-| Faculty | Full name |
-| Room | Room code |
-
-**Empty state:**
-Amber box: "No PUBLISHED schedules. Schedules appear here only after validation and approval (spec §32–§35). The current seed data is DEMO and has not been authorized for public display."
-
-**Not verified:**
-- Schedule creation, editing, or deletion via this public route (read-only)
-- Any filtering controls on this page
+**Empty state:** "No classes have been published for this academic year. Schedules
+appear here after the department approves and publishes them."
 
 #### 9.3 Schedules in the Admin Context
 
@@ -674,72 +672,46 @@ Only PUBLISHED schedules appear on the public `/schedules/[term]` pages. Schedul
 
 ### 10. Rooms — `/rooms`
 
-**Verified UI** (from `app/rooms/page.tsx`):
+**Verified UI** (from `app/rooms/page.tsx`). Public; see 8.2 for how students use it.
 
-**Public page** (no login required).
+- Title band **Rooms** with the campus time, plus "Classes are not in session." outside
+  class hours.
+- **Find a free room** card: **Date**, **Period**, **Search**. The result reads
+  "N of M rooms are free on …".
+- One card per room: code, name, building and seats; a **Free now** (green) or
+  **In use** (red) label; and the current class, booking or next class.
+- Single room (`/rooms?room=IT-101`): title band with the room code, back link
+  **All rooms**, then **Weekly classes** and **Upcoming bookings**.
 
-**Page structure:**
-- **← Back to home** link
-- **Title:** "Rooms & Facilities"
-- **Description:** "Room inventory. Per spec §29, room attributes must not be invented; sample records are tagged DEMO."
-
-**Rooms table:**
-| Column | Description |
-|--------|-------------|
-| Code | Room code (monospace, teal) |
-| Name | Room name |
-| Building | Building name (code) |
-| Capacity | Numeric capacity |
-| Status | Data environment badge (PRODUCTION = green, VERIFIED = teal, DEMO = amber) |
-
-**Empty state:** "No rooms defined." (does not actually appear in source — the map renders zero rows if empty)
+**Empty state:** "No rooms have been added yet."
 
 ---
 
 ### 11. Programs — `/programs`
 
-**Verified UI** (from `app/programs/page.tsx`):
+**Verified UI** (from `app/programs/page.tsx`). Public.
 
-**Public page** (no login required).
+- Title band **Programs**: "Programs offered under the Institute of Computing Studies.
+  Sample data is tagged DEMO."
+- One card per program: code badge (e.g. "BSIT"), name, department, and section and
+  subject counts.
 
-**Page structure:**
-- **← Back to home** link
-- **Title:** "Programs"
-- **Description:** "Programs offered under the Institute of Computing Studies. Sample data is tagged DEMO per spec §63."
-
-**Program entries (articles):**
-Each program shows:
-- Code badge (teal, monospace) — e.g., "BSIT"
-- Program name — e.g., "Bachelor of Science in Information Technology"
-- Department — "Department: {dept_name} ({dept_code})"
-- Stats — "{section_count} section(s) · {subject_count} subject(s)"
-
-**Empty state:** "No programs defined." (conditional render)
+**Empty state:** "No programs defined."
 
 ---
 
 ### 12. Academic Calendar — `/academic-calendar`
 
-**Verified UI** (from `app/academic-calendar/page.tsx`):
+**Verified UI** (from `app/academic-calendar/page.tsx`). Public.
 
-**Public page** (no login required).
+- Title band **Academic calendar**: "Academic years and semesters. Only one semester is
+  current at a time."
+- One card per academic year: "Academic Year {label}", the date range when set, and a
+  **Current** (green) or **Inactive** label.
 
-**Page structure:**
-- **← Back to home** link
-- **Title:** "Academic Calendar"
-- **Description:** "Academic years and semesters tracked by the CSMS. Per spec §22, there must be only one active/current term for the scheduling context."
+**Empty state:** "No academic years defined."
 
-**Academic year entries (articles):**
-Each year shows:
-- Label: "Academic Year {year.label}" (e.g., "Academic Year 2024-2025")
-- Date range: start_date → end_date
-- Status badge: "Current" (green) if `is_active = 1`, or no badge if inactive
-
-**Empty state:** "No academic years defined." (conditional render)
-
-**Not verified:**
-- Semester-level detail views (the page lists years but does not show individual semester schedules publicly)
-- Any calendar grid or month-view UI
+**Not available:** semester detail views or a month-view calendar.
 
 ---
 
@@ -757,39 +729,40 @@ Content sections:
 3. **Vision** — Vision statement (from DB)
 4. **Mandate** — Four-fold thrust (from DB)
 5. **Programs** — Currently offered programs (BSIT, BSIS)
-6. **System Status** — Disclaimer about non-adoption
+6. **System status** — Disclaimer about non-adoption
 
-Footer link: "View Source of Truth →" (links to `/about/evidence`)
+Title band: **About this system**. At the bottom, the **See the sources for these facts** button links to `/about/evidence`.
 
 #### 13.2 About Evidence — `/about/evidence`
 
 **Verified UI** (from `app/about/evidence/page.tsx` — imported but file exists):
 
-This is the **public** evidence/source-of-truth page. It shows institutional facts with their verification status, sources, and review dates. Status categories: VERIFIED, OFFICIAL, GOVERNMENT, CORROBORATED, PENDING VERIFICATION, UNVERIFIED.
+This is the **public** evidence page (title band **Source of truth**, back link **About this system**). It shows institutional facts with their verification status, sources, and review dates. Status categories: VERIFIED, OFFICIAL, GOVERNMENT, CORROBORATED, PENDING VERIFICATION, UNVERIFIED.
 
 #### 13.3 Contact — `/contact`
 
 **Verified UI** (from `app/contact/page.tsx`):
 
-**Public page.** Displays institutional contact information from the database:
+**Public page.** Title band **Contact** with the college name and address, then one
+card per contact from the database (two columns on wider screens).
 
-Each contact entry shows:
-- Office name (uppercase, teal)
+Each contact card shows:
+- Office name (teal)
 - Contact value (email as `mailto:` link, phone as `tel:` link, otherwise plain text)
 - Data environment status (PRODUCTION, VERIFIED, or PENDING/DEMO)
 - Verification date (if applicable)
 
 Source attribution at bottom: "Source: TRAC official website (SRC-TRAC-WEB, accessed 2026-08-31)."
 
-Also includes a "System Developers" section linking to `/developers`.
+Also includes a **System developers** section linking to `/developers`.
 
 #### 13.4 Developers — `/developers`
 
 **Verified UI** (from `app/developers/page.tsx`):
 
 **Public page.** Shows developer attribution:
-- Header: System identity (TRAC BSIT CSMS)
-- **Developers** section — Ordered list of the 5 BSIT student developers
+- Title band: **Developers** (with TRAC BSIT CSMS, the college and the program)
+- **Development team** section — Ordered list of the 5 BSIT student developers
 - **About developer attribution** section — Explains that developer names are system credits only; institutional contacts are preferred via `/contact`
 - Footer copyright
 
@@ -797,7 +770,7 @@ Also includes a "System Developers" section linking to `/developers`.
 
 **Verified UI** (from `app/user-guidelines/page.tsx`, live-verified at the URL above):
 
-**Public page.** Shows user guidance:
+**Public page.** Title band **User guidelines**, then:
 - Access Guidelines — role-based login instructions (admin, faculty, student)
 - Browser & Device Requirements — desktop browsers, JavaScript, cookies
 - Data Integrity & Conflict Resolution — conflict handling steps
@@ -807,7 +780,7 @@ Also includes a "System Developers" section linking to `/developers`.
 
 **Verified UI** (from `app/faculty/page.tsx`):
 
-**Public page.** Faculty directory showing all faculty members with data environment badges.
+**Public page.** Title band **Faculty**, then one card per instructor: name, department, subjects handled and a link to their teaching schedule ("Teaching schedule, N classes a week"), or "No published classes this semester."
 
 ---
 
@@ -817,19 +790,24 @@ Complete list of all user-facing routes:
 
 | Route | Access | Page Name |
 |-------|--------|-----------|
-| `/` | Public | Landing Page |
+| `/` | Public | Home (Find your class) |
 | `/login` | Public | Login |
 | `/about` | Public | About |
-| `/about/evidence` | Public | Source of Truth |
+| `/about/evidence` | Public | Source of truth |
 | `/contact` | Public | Contact |
 | `/developers` | Public | Developers |
-| `/user-guidelines` | Public | User Guidelines |
-| `/faculty` | Public | Faculty Roster |
+| `/user-guidelines` | Public | User guidelines |
+| `/user-guide` | Public | User guide (this document) |
+| `/faculty` | Public | Faculty |
 | `/programs` | Public | Programs |
-| `/rooms` | Public | Rooms & Facilities |
-| `/academic-calendar` | Public | Academic Calendar |
-| `/schedules` | Public | Class Schedules (term list) |
-| `/schedules/{term}` | Public | Term-specific published schedules |
+| `/academic-calendar` | Public | Academic calendar |
+| `/today` | Public | Today's classes |
+| `/announcements` | Public | Announcements |
+| `/courses` | Public | Courses offered |
+| `/sections` | Public | Class sections scheduled |
+| `/departments` | Public | Academic departments |
+| `/schedules/archive` | Public | Schedules by academic year |
+| `/schedules/{term}` | Public | One academic year's published classes |
 | `/admin/dashboard` | Admin | Mission Control |
 | `/admin/master-list` | Admin | Master List |
 | `/admin/faculty-availability` | Admin | Faculty Availability |
@@ -849,13 +827,14 @@ Complete list of all user-facing routes:
 
 | Button / Control | Location | User Role | What It Does | Result |
 |------------------|----------|-----------|-------------|--------|
-| Admin Portal | Home navbar | Public | Links to `/login` | Opens login page |
-| Faculty Portal | Home navbar | Public | Links to `/login` | Opens login page |
-| About | Home navbar | Public | Links to `/about` | Opens About page |
-| Login | Home mobile nav | Public | Links to `/login` | Opens login page |
-| Get Started → | Home hero | Public | Links to `/login` | Opens login page |
+| Sign-in | Header, every public page | Public | Links to `/login` | Opens login page |
+| Section tile (48px tall) | Home and `/schedules` | Public | Links to `/schedules?section=…` | Shows that section's timetable |
+| Show timetable | `/schedules` | Public | Submits the instructor choice | Shows that instructor's timetable |
+| At a glance tile | Home | Public | Links to `/today`, `/rooms` or `/schedules` | Opens that page |
+| Search | `/rooms` | Public | Submits date and period | Marks rooms free then |
+| Print timetable | `/schedules` | Public | Opens the browser print dialog | Prints the timetable |
 | Sign In | Login form | All roles | Submits POST to `/api/auth/login` | Role-based redirect to dashboard |
-| Back to home | All info pages | Public | Links to `/` | Returns to landing page |
+| Back link (e.g. All rooms) | Title band on sub-pages | Public | Links to the parent page | Returns to the list |
 | Back to home | Login page | All roles | Links to `/` | Returns to landing page |
 | Add Schedule Manually | Schedule Board | Admin | Opens `ManualScheduleForm` | Displays form fields below button |
 | Create Schedule | Manual Schedule Form | Admin | POSTs to `/api/admin` | "Schedule created", board refreshes |
@@ -940,18 +919,17 @@ Complete list of all user-facing routes:
 #### Workflow A — Access the system
 
 1. Open `https://class-schedule-management-system-for-1myk.onrender.com` in a web browser.
-2. Review the landing page — see TRAC branding, statistics, and feature cards.
-3. Click **Sign-in** in the navbar.
-4. Enter your username and password on the login page.
-5. Click **Sign In**.
-6. The system authenticates your credentials and redirects you to:
+2. Click the **Sign-in** button at the top right of the header.
+3. Enter your username and password on the login page.
+4. Click **Sign In**.
+5. The system authenticates your credentials and redirects you to:
    - Admin: `/admin/dashboard` (Mission Control)
    - Faculty: `/faculty/dashboard` (Mission Log)
 
 #### Workflow B — Student views a schedule
 
-1. Open the homepage and click **Find my class schedule** (no sign-in).
-2. Tap your section.
+1. Open the homepage (no sign-in).
+2. Tap your section under **Choose your section**.
 3. The weekly timetable and class list appear.
 4. Click **Print timetable**, or bookmark the page address.
 
@@ -1011,10 +989,9 @@ Complete list of all user-facing routes:
 
 #### Workflow I — User checks the academic calendar
 
-1. From any page, scroll to the footer.
-2. In the Quick Links column, click **Academic Calendar** (not yet in footer at db7f803 — navigate directly or via homepage footer).
-
-**Correction:** At commit db7f803, the `/academic-calendar` link is NOT in the homepage footer Quick Links. The public pages linked from the footer are: Home, Login, About, Evidence, Contact, User Guidelines. Users must navigate directly to `/academic-calendar` via the URL or discover it through other means.
+1. On any public page, click **Calendar** in the header menu, or **Academic calendar**
+   in the footer's Students column.
+2. The current academic year is marked **Current**.
 
 ---
 
@@ -1063,8 +1040,12 @@ Error messages appear in red alert boxes:
 | Schedule Board (no schedules) | The board shows empty dashed-border slots for each time slot |
 | Faculty Availability (no slots) | Grid of buttons still loads (based on time slots from DB) |
 | Schedule Management (admin) | "No schedules yet. Use the Schedule Board to create draft schedules." |
-| Public Schedules (`/schedules`) | "Currently {N} schedule(s) have been published." (N can be 0) |
-| Public Term Schedules (`/schedules/{term}`) | Amber box: "No PUBLISHED schedules. Schedules appear here only after validation and approval..." |
+| Home (`/`) | Section card: "This semester's timetable has not been published yet."; Right now: "No classes in session." |
+| Public Schedules (`/schedules`) | Amber box: "This semester's timetable has not been published yet." |
+| Public Term Schedules (`/schedules/{term}`) | Amber box: "No classes have been published for this academic year..." |
+| Today (`/today`) | "No published classes meet today." with a link to the weekly schedules |
+| Announcements | "There are no announcements right now." |
+| Courses / Sections / Departments | A card with the empty message, or "No match for …" after a search |
 | Student Schedule (no classes) | Grid shows time-slot table with empty cells; List shows "No classes scheduled." card in gray |
 | Schedule List (filtered, no results) | "No classes scheduled." card centered with gray text |
 
@@ -1074,9 +1055,14 @@ Error messages appear in red alert boxes:
 
 **Verified UI** (from `app/page.tsx`, `components/PortalLayout.tsx`):
 
-#### 21.1 Mobile Navbar Behavior
-- On mobile (`md:hidden`), the navbar shows **Schedules**, **Rooms** and **Sign-in**.
-- On desktop (`md:flex`), it shows **Schedules**, **Rooms**, **Faculty**, **About** and **Sign-in**.
+#### 21.1 Mobile Header Behavior
+- On phones the header shows the brand and **Sign-in** on the first row, and the menu
+  (**Schedules**, **Today**, **Rooms**, **Faculty**, **Courses**, **Calendar**,
+  **Contact**) on a second row that scrolls sideways.
+- On wider screens (`md` and up) the menu sits on one row between the brand and
+  **Sign-in**.
+- On the homepage, the section picker, the Right now panel and the three At a glance
+  tiles stack in one column on phones.
 
 #### 21.2 Mobile Sidebar Behavior
 - The sidebar in portal pages has a toggle button (chevron icons) visible on `lg:hidden`.
@@ -1101,14 +1087,14 @@ Error messages appear in red alert boxes:
 | Feature | Evidence |
 |---------|----------|
 | Semantic HTML | `<nav>`, `<main>`, `<header>`, `<footer>`, `<section>`, `<article>`, `<aside>`, `<table>`, `<form>` used throughout |
-| aria-label | TelemetryBar uses `aria-label="System telemetry"`; sections use `aria-label="System Metrics"`, `aria-label="Quick Actions"`, `aria-label="Upcoming Classes"` |
+| Labelled regions | Public pages label their sections and navigation (`aria-label="Main"`, `aria-labelledby` on the homepage's Right now, Announcements and At a glance areas); the current menu item has `aria-current="page"` |
 | aria-label on buttons | Collapsed sidebar toggle: `aria-label="Expand sidebar"` / `aria-label="Collapse sidebar"` |
 | aria-label on inputs | None found in visible form inputs |
-| Focus states | Buttons use `hover:` transitions; `focus:` states not explicitly coded (relies on Tailwind defaults) |
-| Alt text | Hero image: `alt="Tawi-Tawi Regional Agricultural College campus"`; `alt="BSIT Department faculty and students collaborating"` |
+| Focus states | Every focusable element gets a 2px teal outline on keyboard focus (`:focus-visible` in `app/globals.css`); links on the dark teal footer and title bands use a white outline |
+| Alt text | The homepage hero photo is decorative (`alt=""`) because the heading carries the meaning |
 | Table headers | All tables use `<th>` headers with `border-b` styling |
-| Color contrast | Uses Tailwind color classes (`text-slate-100`, `text-cyber-teal`, etc.); specific WCAG contrast ratios not calculated |
-| Print styles | `print:hidden` classes hide UI controls; `PrintHeader` component renders print-only headers |
+| Color contrast | Light theme tokens in `tailwind.config.ts`: lagoon teal 6.1:1 and ink 14:1 on white; white text on the dark teal bands is above 7:1. Sand is used only as a background, never for text on white |
+| Print styles | `print:hidden` hides the header, footer and controls; title bands print as dark text on white; `PrintHeader` adds print-only headers on faculty pages |
 
 **Not verified:** WCAG 2.1 compliance, screen reader testing, keyboard-only navigation testing.
 
@@ -1198,8 +1184,8 @@ Error messages appear in red alert boxes:
 6. Click **Logout** when finished
 
 #### Student (no account)
-1. Open the homepage and click **Find my class schedule**
-2. Tap your section; the timetable and class list appear
+1. Open the homepage
+2. Tap your section under **Choose your section**; the timetable and class list appear
 3. Use **Print timetable** or bookmark the address
 4. Use **Rooms** to see which rooms are free now or in a chosen period
 
@@ -1223,7 +1209,7 @@ Error messages appear in red alert boxes:
 | Real-time updates | Not verified | Data loaded via initial fetch + manual refresh; no WebSocket or polling observed |
 | Mobile app | Not verified | No PWA manifest or mobile-specific routes found |
 | CSV export | Not verified | No export controls found in any page |
-| Dark mode toggle | Not verified | App defaults to dark mode (`className="dark"` in RootLayout); no toggle switch found |
+| Dark mode toggle | Not available | The app uses one light theme; there is no dark mode |
 | Profile editing | Not verified | No user profile edit pages found for any role |
 
 ---
@@ -1231,7 +1217,7 @@ Error messages appear in red alert boxes:
 ### 28. Evidence Appendix
 
 ```text
-Feature: Landing page with navbar, hero, stats, features, institutional info
+Feature: Landing page with header, photo hero, section picker, Right now panel, at-a-glance tiles, announcements
 Frontend route: /
 Source file: app/page.tsx
 Evidence type: Verified UI

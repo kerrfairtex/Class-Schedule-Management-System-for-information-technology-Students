@@ -5,7 +5,7 @@ import { formatCampusDate } from '@/lib/modules/mod-03-schedule-engine/public-ti
 export function AnnouncementList({ items, empty }: { items: Announcement[]; empty: string }) {
   if (items.length === 0) return <p className="mt-4 text-muted">{empty}</p>;
   return (
-    <ul className="mt-4 divide-y divide-line border-y border-line">
+    <ul className="mt-2 divide-y divide-line">
       {items.map((a) => (
         <li key={a.id} className="py-4">
           <article>

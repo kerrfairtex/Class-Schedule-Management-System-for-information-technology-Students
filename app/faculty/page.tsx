@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PageHero } from '@/components/public/PageHero';
 import { PublicHeader } from '@/components/public/PublicHeader';
 import { getDb } from '@/lib/persistence/db';
 import { getPublicSchedules } from '@/lib/modules/mod-03-schedule-engine/service';
@@ -41,41 +42,46 @@ export default async function FacultyPage() {
   return (
     <div className="min-h-screen">
       <PublicHeader active="/faculty" />
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
-        <h1 className="text-3xl font-bold sm:text-4xl">Faculty</h1>
-        <p className="mt-2 text-muted">BSIT instructors, the subjects they handle, and their published class schedules.</p>
+      <main>
+        <PageHero
+          width="max-w-4xl"
+          title="Faculty"
+          lead="BSIT instructors, the subjects they handle, and their published class schedules."
+        />
+        <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
 
-        {faculty.length === 0 ? (
-          <p className="mt-8 text-muted">No faculty have been added yet.</p>
-        ) : (
-          <ul className="mt-8 grid gap-3 sm:grid-cols-2">
-            {faculty.map((f) => {
-              const n = classCount.get(f.id) ?? 0;
-              const subjects = subjectsOf.get(f.id) ?? [];
-              return (
-                <li key={f.id} className="rounded-xl border border-line bg-surface p-4">
-                  <h2 className="text-lg font-semibold">
-                    {f.first_name} {f.last_name}
-                  </h2>
-                  <p className="text-sm text-muted">{f.dept_code}</p>
-                  {subjects.length > 0 && (
-                    <p className="mt-2 text-xs text-muted">Subjects: {subjects.join(', ')}</p>
-                  )}
-                  {n > 0 ? (
-                    <Link
-                      href={`/schedules?faculty=${f.id}`}
-                      className="mt-3 inline-block text-sm text-lagoon underline-offset-2 hover:underline"
-                    >
-                      Teaching schedule, {n} classes a week
-                    </Link>
-                  ) : (
-                    <p className="mt-3 text-xs text-muted">No published classes this semester.</p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
+          {faculty.length === 0 ? (
+            <p className="text-muted">No faculty have been added yet.</p>
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {faculty.map((f) => {
+                const n = classCount.get(f.id) ?? 0;
+                const subjects = subjectsOf.get(f.id) ?? [];
+                return (
+                  <li key={f.id} className="rounded-xl border border-line bg-surface p-4 shadow-card">
+                    <h2 className="text-lg font-semibold">
+                      {f.first_name} {f.last_name}
+                    </h2>
+                    <p className="text-sm text-muted">{f.dept_code}</p>
+                    {subjects.length > 0 && (
+                      <p className="mt-2 text-xs text-muted">Subjects: {subjects.join(', ')}</p>
+                    )}
+                    {n > 0 ? (
+                      <Link
+                        href={`/schedules?faculty=${f.id}`}
+                        className="mt-3 inline-block text-sm text-lagoon underline-offset-2 hover:underline"
+                      >
+                        Teaching schedule, {n} classes a week
+                      </Link>
+                    ) : (
+                      <p className="mt-3 text-xs text-muted">No published classes this semester.</p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </main>
       <PublicFooter />
     </div>
