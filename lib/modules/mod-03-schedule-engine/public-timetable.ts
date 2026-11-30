@@ -26,6 +26,13 @@ export function formatTime(hhmm: string): string {
 
 export const formatRange = (start: string, end: string) => `${formatTime(start)}–${formatTime(end)}`;
 
+/** Year level → "1st year", "2nd year", "3rd year", "4th year", "11th year". */
+export function yearLabel(level: number): string {
+  const teen = level % 100 >= 11 && level % 100 <= 13;
+  const suffix = teen ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[level % 10] ?? 'th';
+  return `${level}${suffix} year`;
+}
+
 /** Current campus weekday ("monday"), time ("HH:MM") and date ("YYYY-MM-DD"). */
 export function campusNow(now: Date = new Date()): { day: string; time: string; date: string } {
   const parts = new Intl.DateTimeFormat('en-US', {

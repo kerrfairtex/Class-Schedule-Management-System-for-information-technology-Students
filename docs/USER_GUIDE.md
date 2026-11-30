@@ -75,9 +75,10 @@ moment the page is opened; nothing is hardcoded. The public site uses one light 
 - Dark teal band over a photo of the Information Technology building.
 - Today's campus date and time, then the heading **Find your class.** and a one-line
   description ("No account needed").
-- **Choose your section** card: one tile per section, grouped by year level. Each tile
-  shows the section code and how many classes it meets per week (e.g. "BSIT-2A,
-  12 classes"). Tapping a tile opens `/schedules?section=…`.
+- **Choose your section** card: one tile per section, grouped by year level ("1st year",
+  "2nd year", …). Each tile shows the section code and how many classes it meets per
+  week (e.g. "BSIT-2A, 12 classes"). Tapping a tile opens `/schedules?section=…`. A
+  section with no published classes shows "No classes yet" and cannot be opened.
 - If nothing is published this semester, the card shows "This semester's timetable has
   not been published yet." instead of the tiles.
 
@@ -488,8 +489,9 @@ or PRODUCTION) appear.
 
 1. Open the site and tap your section under **Choose your section** (or open
    **Schedules** in the menu).
-2. Sections are grouped by year level. Each tile shows how many class meetings the
-   section has per week.
+2. Sections are grouped by year level (1st year, 2nd year, …). Each tile shows how many
+   class meetings the section has per week; a greyed-out tile marked "No classes yet"
+   has nothing published so far.
 3. Your weekly timetable appears: a grid on computers, one list per day on phones.
    The current class period is highlighted.
 4. Below it, the **Class list** shows subject, instructor, day, time and room.
