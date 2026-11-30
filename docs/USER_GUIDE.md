@@ -1117,7 +1117,6 @@ Red notices:
 | Data export | Print only | Timetables print or save as PDF; there is no CSV export |
 | Dark mode | Not available | The app uses one light theme |
 | Profile editing | Not available | Users can only change their password; admins edit records in the Master List |
-| Student password field | Unused | The Master List student form shows **Login Password**, but students cannot sign in |
 | Room bookings and announcements | Needs migration 003 | Until it is applied, those pages show a notice instead of the form |
 
 ---
