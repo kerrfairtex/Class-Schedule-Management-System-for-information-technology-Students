@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Section picker
+- **Changed:** year groups read "1st year", "2nd year", "3rd year" instead of "Year 1".
+- **Changed:** a section with no published classes is shown greyed out as "No classes
+  yet" and is not a link, instead of opening an empty timetable.
+
 ### Master List
 - **Removed:** the "Login Password" field from the Add student form. Students have no
   accounts, and the server already ignored the value.

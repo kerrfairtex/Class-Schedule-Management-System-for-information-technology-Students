@@ -8,6 +8,7 @@ import {
   freeRoomIds,
   roomStatusAt,
   rowsOf,
+  yearLabel,
 } from '@/lib/modules/mod-03-schedule-engine/public-timetable';
 import type { Schedule } from '@/lib/domain/types';
 
@@ -25,6 +26,11 @@ const cls = (id: number, room_id: number, day: string, start: string, end: strin
 });
 
 describe('public timetable helpers', () => {
+  it('labels year levels as ordinals', () => {
+    expect([1, 2, 3, 4, 5].map(yearLabel)).toEqual(['1st year', '2nd year', '3rd year', '4th year', '5th year']);
+    expect([11, 12, 13, 21, 22].map(yearLabel)).toEqual(['11th year', '12th year', '13th year', '21st year', '22nd year']);
+  });
+
   it('formats 24-hour times for students', () => {
     expect(formatTime('07:30')).toBe('7:30 AM');
     expect(formatTime('12:00')).toBe('12:00 PM');
