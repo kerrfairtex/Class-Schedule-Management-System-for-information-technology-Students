@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Master List
+- **Removed:** the "Login Password" field from the Add student form. Students have no
+  accounts, and the server already ignored the value.
+
 ### Scheduling rules
 - **Added:** Settings → Scheduling rules: school day (default 7:00 AM–7:00 PM),
   instructor hours per week (24) and per day (8), and hours in a row without a
