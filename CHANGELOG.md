@@ -15,6 +15,9 @@
   used a bare `<div>` now use `<main>`; Title Case headings are now sentence case.
 - **Removed:** the count-up animation on Courses, Departments and Sections, and the
   now-unused `usePrefersReducedMotion` hook.
+- **Docs:** the user guide's public-site sections (landing page, student guide,
+  schedules, rooms, programs, calendar, information pages, navigation, buttons,
+  workflows, empty states, mobile and accessibility) describe the current pages.
 
 ### Scheduling rules
 - **Added:** Settings → Scheduling rules: school day (default 7:00 AM–7:00 PM),
