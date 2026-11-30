@@ -10,6 +10,11 @@
   count (homepage and /schedules).
 - **Changed:** the public header has a college name strip, an icon mark and an
   outlined Sign-in button; the footer is dark teal.
+- **Changed:** every other public page opens with the same teal title band
+  (`PageHero`), and its lists, tables and panels are raised white cards. Pages that
+  used a bare `<div>` now use `<main>`; Title Case headings are now sentence case.
+- **Removed:** the count-up animation on Courses, Departments and Sections, and the
+  now-unused `usePrefersReducedMotion` hook.
 
 ### Scheduling rules
 - **Added:** Settings → Scheduling rules: school day (default 7:00 AM–7:00 PM),

@@ -1,3 +1,4 @@
+import { PageHero } from '@/components/public/PageHero';
 import { PublicHeader } from '@/components/public/PublicHeader';
 import { PublicFooter } from '@/components/public/PublicFooter';
 import { AnnouncementList } from '@/components/public/AnnouncementList';
@@ -18,10 +19,13 @@ export default async function AnnouncementsPage() {
   return (
     <div className="min-h-screen">
       <PublicHeader />
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
-        <h1 className="page-title">Announcements</h1>
-        <p className="page-lead">Notices from the BSIT department. Pinned notices come first.</p>
-        <AnnouncementList items={items} empty="There are no announcements right now." />
+      <main>
+        <PageHero width="max-w-4xl" title="Announcements" lead="Notices from the BSIT department. Pinned notices come first." />
+        <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
+          <div className="rounded-xl border border-line bg-surface px-5 pb-1 shadow-card sm:px-6">
+            <AnnouncementList items={items} empty="There are no announcements right now." />
+          </div>
+        </div>
       </main>
       <PublicFooter />
     </div>
