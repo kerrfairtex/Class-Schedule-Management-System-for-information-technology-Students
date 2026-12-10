@@ -27,7 +27,7 @@ async function seedDatabase() {
     return result instanceof Promise ? await result : result;
   };
 
-  const deptCount = (await get('SELECT COUNT(*) as c FROM departments'))?.c || 0;
+  const deptCount = Number((await get('SELECT COUNT(*) as c FROM departments'))?.c ?? 0); // PostgreSQL returns COUNT as a string
   if (deptCount === 0) {
     await run('INSERT INTO departments (code, name) VALUES (?, ?)', ORGANIZATION.departmentCode, ORGANIZATION.department);
   }
@@ -35,7 +35,7 @@ async function seedDatabase() {
   const dept = await get('SELECT id FROM departments WHERE code = ?', ORGANIZATION.departmentCode) as { id: number };
   if (!dept) throw new Error('Department not found');
 
-  const progCount = (await get('SELECT COUNT(*) as c FROM programs'))?.c || 0;
+  const progCount = Number((await get('SELECT COUNT(*) as c FROM programs'))?.c ?? 0); // PostgreSQL returns COUNT as a string
   if (progCount === 0) {
     await run('INSERT INTO programs (department_id, code, name) VALUES (?, ?, ?)', dept.id, 'BSIT', 'Bachelor of Science in Information Technology');
   }
@@ -43,7 +43,7 @@ async function seedDatabase() {
   const program = await get('SELECT id FROM programs WHERE code = ?', 'BSIT') as { id: number };
   if (!program) throw new Error('Program not found');
 
-  const ayCount = (await get('SELECT COUNT(*) as c FROM academic_years'))?.c || 0;
+  const ayCount = Number((await get('SELECT COUNT(*) as c FROM academic_years'))?.c ?? 0); // PostgreSQL returns COUNT as a string
   if (ayCount === 0) {
     await run('INSERT INTO academic_years (label, start_date, end_date, is_active) VALUES (?, ?, ?, 1)', '2025-2026', '2025-08-01', '2026-05-31');
   }
@@ -51,7 +51,7 @@ async function seedDatabase() {
   const ay = await get('SELECT id FROM academic_years WHERE is_active = 1') as { id: number };
   if (!ay) throw new Error('Academic year not found');
 
-  const semCount = (await get('SELECT COUNT(*) as c FROM semesters'))?.c || 0;
+  const semCount = Number((await get('SELECT COUNT(*) as c FROM semesters'))?.c ?? 0); // PostgreSQL returns COUNT as a string
   if (semCount === 0) {
     await run('INSERT INTO semesters (academic_year_id, name, is_active) VALUES (?, ?, 1)', ay.id, '1st Semester');
     await run('INSERT INTO semesters (academic_year_id, name, is_active) VALUES (?, ?, 0)', ay.id, '2nd Semester');
@@ -60,7 +60,7 @@ async function seedDatabase() {
   const semester = await get('SELECT id FROM semesters WHERE is_active = 1') as { id: number };
   if (!semester) throw new Error('Semester not found');
 
-  const bldgCount = (await get('SELECT COUNT(*) as c FROM buildings'))?.c || 0;
+  const bldgCount = Number((await get('SELECT COUNT(*) as c FROM buildings'))?.c ?? 0); // PostgreSQL returns COUNT as a string
   if (bldgCount === 0) {
     await run('INSERT INTO buildings (code, name) VALUES (?, ?)', 'ITB', 'IT Building');
     await run('INSERT INTO buildings (code, name) VALUES (?, ?)', 'LAB', 'Computer Laboratory');
@@ -69,7 +69,7 @@ async function seedDatabase() {
   const itb = await get('SELECT id FROM buildings WHERE code = ?', 'ITB') as { id: number };
   const lab = await get('SELECT id FROM buildings WHERE code = ?', 'LAB') as { id: number };
 
-  const roomCount = (await get('SELECT COUNT(*) as c FROM rooms'))?.c || 0;
+  const roomCount = Number((await get('SELECT COUNT(*) as c FROM rooms'))?.c ?? 0); // PostgreSQL returns COUNT as a string
   if (roomCount === 0) {
     await run('INSERT INTO rooms (building_id, code, name, capacity) VALUES (?, ?, ?, ?)', itb.id, 'IT-101', 'IT Lecture Room 1', 50);
     await run('INSERT INTO rooms (building_id, code, name, capacity) VALUES (?, ?, ?, ?)', itb.id, 'IT-102', 'IT Lecture Room 2', 45);
@@ -79,7 +79,7 @@ async function seedDatabase() {
 
   await ensureTimeSlots();
 
-  const subCount = (await get('SELECT COUNT(*) as c FROM subjects'))?.c || 0;
+  const subCount = Number((await get('SELECT COUNT(*) as c FROM subjects'))?.c ?? 0); // PostgreSQL returns COUNT as a string
   if (subCount === 0) {
     const subjects = [
       ['IT 111', 'Introduction to Computing', 3],
@@ -104,7 +104,7 @@ async function seedDatabase() {
     }
   }
 
-  const currCount = (await get('SELECT COUNT(*) as c FROM curriculum'))?.c || 0;
+  const currCount = Number((await get('SELECT COUNT(*) as c FROM curriculum'))?.c ?? 0); // PostgreSQL returns COUNT as a string
   if (currCount === 0) {
     const subjects = await all('SELECT id, code FROM subjects') as { id: number; code: string }[];
     const mapping: Record<string, [number, number]> = {
@@ -117,13 +117,13 @@ async function seedDatabase() {
     }
   }
 
-  const secCount = (await get('SELECT COUNT(*) as c FROM sections'))?.c || 0;
+  const secCount = Number((await get('SELECT COUNT(*) as c FROM sections'))?.c ?? 0); // PostgreSQL returns COUNT as a string
   if (secCount === 0) {
     await run('INSERT INTO sections (code, program_id, year_level, semester_id, capacity) VALUES (?, ?, ?, ?, ?)', 'BSIT-2A', program.id, 2, semester.id, 45);
     await run('INSERT INTO sections (code, program_id, year_level, semester_id, capacity) VALUES (?, ?, ?, ?, ?)', 'BSIT-1A', program.id, 1, semester.id, 45);
   }
 
-  const facCount = (await get('SELECT COUNT(*) as c FROM faculty'))?.c || 0;
+  const facCount = Number((await get('SELECT COUNT(*) as c FROM faculty'))?.c ?? 0); // PostgreSQL returns COUNT as a string
   if (facCount === 0) {
     const f1 = await run('INSERT INTO faculty (employee_id, first_name, last_name, email, phone, department_id) VALUES (?, ?, ?, ?, ?, ?)', 'FAC-001', 'Maria', 'Santos', 'msantos@trac.edu.ph', '09171234567', dept.id);
     const f2 = await run('INSERT INTO faculty (employee_id, first_name, last_name, email, phone, department_id) VALUES (?, ?, ?, ?, ?, ?)', 'FAC-002', 'Juan', 'Delgado', 'jdelgado@trac.edu.ph', '09181234567', dept.id);
@@ -143,7 +143,7 @@ async function seedDatabase() {
     }
   }
 
-  const stuCount = (await get('SELECT COUNT(*) as c FROM students'))?.c || 0;
+  const stuCount = Number((await get('SELECT COUNT(*) as c FROM students'))?.c ?? 0); // PostgreSQL returns COUNT as a string
   if (stuCount === 0) {
     const section2A = await get('SELECT id FROM sections WHERE code = ?', 'BSIT-2A') as { id: number };
     const section1A = await get('SELECT id FROM sections WHERE code = ?', 'BSIT-1A') as { id: number };
