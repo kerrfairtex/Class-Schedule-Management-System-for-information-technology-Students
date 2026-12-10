@@ -8,6 +8,10 @@
   yet" and is not a link, instead of opening an empty timetable.
 
 ### Master List
+- **Fixed:** Add and Edit Subject always failed with "Enter the lecture and/or lab
+  units". The admin API dropped the lecture/lab units and hours before reading them.
+  The same bug saved a section's adviser and home room as none, and every room as a
+  lecture room.
 - **Removed:** the "Login Password" field from the Add student form. Students have no
   accounts, and the server already ignored the value.
 

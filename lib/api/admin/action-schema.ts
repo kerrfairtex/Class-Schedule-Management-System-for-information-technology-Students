@@ -93,6 +93,17 @@ export const AdminPostSchema = z.object({
   is_active: z.number().optional(),
   must_change_password: z.number().optional(),
   student_id: z.number().optional(),
+  // Flat Master List fields. z.object drops keys it does not list, so each
+  // field the route reads from the top level must appear here. They stay
+  // unknown: coerceMasterListPayload validates them and answers with a
+  // field-level error the form can show.
+  lec_units: z.unknown().optional(),
+  lab_units: z.unknown().optional(),
+  lec_hours: z.unknown().optional(),
+  lab_hours: z.unknown().optional(),
+  adviser_id: z.unknown().optional(),
+  home_room_id: z.unknown().optional(),
+  room_type: z.unknown().optional(),
 });
 
 export type AdminPostBody = z.infer<typeof AdminPostSchema>;
