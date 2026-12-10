@@ -113,4 +113,35 @@ describe('MOD-02 Master List action names', () => {
       expect(fields.action.length).toBeGreaterThan(0);
     }
   });
+
+  it('keeps the subject, section and room fields the Master List form sends', () => {
+    // A strict-by-default zod object drops unknown keys. The form sends the
+    // subject's lecture/lab split at the top level, so dropping them made
+    // every "Add Subject" fail with "Enter the lecture and/or lab units".
+    const subject = AdminPostSchema.safeParse({
+      action: 'create-subject',
+      code: 'IT 121',
+      name: 'Data Structures',
+      program_id: 1,
+      lec_units: 2,
+      lab_units: 1,
+      lec_hours: 2,
+      lab_hours: 3,
+    });
+    expect(subject.success).toBe(true);
+    if (subject.success) {
+      expect(subject.data).toMatchObject({ lec_units: 2, lab_units: 1, lec_hours: 2, lab_hours: 3 });
+    }
+
+    const section = AdminPostSchema.safeParse({
+      action: 'create-section', code: 'BSIT-1A', program_id: 1, year_level: 1, semester_id: 1,
+      adviser_id: 4, home_room_id: 7,
+    });
+    expect(section.success && section.data).toMatchObject({ adviser_id: 4, home_room_id: 7 });
+
+    const room = AdminPostSchema.safeParse({
+      action: 'create-room', building_id: 1, code: 'R1', name: 'Lab 1', capacity: 40, room_type: 'LAB',
+    });
+    expect(room.success && room.data).toMatchObject({ room_type: 'LAB' });
+  });
 });
