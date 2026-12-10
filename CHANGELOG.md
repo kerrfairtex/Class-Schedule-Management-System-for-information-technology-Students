@@ -9,6 +9,22 @@
 - **Fixed:** error and hint ids on the master list form share its `ml-` prefix, so
   screen readers link each message to the right input.
 
+### IT Building look across every page
+- **Changed:** page titles, the homepage and the TRAC BSIT wordmark use a condensed heavy
+  cut of Archivo in the sign green of the IT Building. The building's floor band (aqua
+  stripe, wall yellow, maroon base) closes every public page header and runs down the
+  portal sidebar edge, meeting a matching band under the term bar.
+- **Changed:** the admin and faculty menus are grouped (Overview, Timetable, Campus,
+  Records, Account; Teaching, Public site, Account) and every menu label is sentence case
+  and matches its page title, for example "Conflicts" instead of "Conflict Detection" and
+  "Schedule status" instead of "Schedule Management". The faculty dashboard is "Your week".
+- **Changed:** "Sign-in" is now "Staff sign in", "Logout" is "Sign out", and Title Case
+  labels, browser titles and "·"-joined details were rewritten in plain sentence case.
+- **Changed:** sign-in, change password, page not found and error pages share the
+  wordmark and band; change password links back to your dashboard.
+- **Fixed:** the change password labels were not linked to their inputs, so screen
+  readers announced unlabeled fields. The grid/list toggle now reports which view is on.
+
 ### Section picker
 - **Changed:** year groups read "1st year", "2nd year", "3rd year" instead of "Year 1".
 - **Changed:** a section with no published classes is shown greyed out as "No classes

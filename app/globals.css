@@ -154,8 +154,9 @@
   }
 
   /* ===== Page furniture ===== */
+  /* Every page's h1, in the condensed cut of the IT Building's sign. */
   .page-title {
-    @apply font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl;
+    @apply sign-title text-4xl text-building-sign sm:text-5xl;
   }
   .page-lead {
     @apply mt-2 max-w-prose text-muted;
@@ -193,7 +194,7 @@
     @apply text-sm text-muted;
   }
   .metric-value {
-    @apply font-display text-2xl font-bold text-ink;
+    @apply sign-title text-4xl text-ink;
     font-variant-numeric: tabular-nums;
   }
   .metric-trend {
@@ -245,17 +246,34 @@
   }
 
   /* ===== Portal sidebar ===== */
+  /* The building's floor band runs down the sidebar's outer edge, turned
+     on its side: aqua stripe, wall yellow, maroon base. */
   .sidebar {
-    @apply fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-line bg-surface transition-transform duration-200;
+    @apply fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-surface pr-[10px] transition-transform duration-200;
+  }
+  .sidebar::after {
+    content: '';
+    @apply pointer-events-none absolute inset-y-0 right-0 w-[10px];
+    background: linear-gradient(
+      to right,
+      theme('colors.building.aqua') 0 5px,
+      theme('colors.building.wall') 5px 8px,
+      theme('colors.building.trim') 8px 10px
+    );
+  }
+  .sidebar-group {
+    @apply mb-1 px-3 text-xs font-semibold text-muted;
   }
   .sidebar-collapsed {
     @apply lg:w-20;
   }
   .sidebar-link {
-    @apply flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-ink-soft hover:bg-paper-2 hover:text-ink;
+    @apply flex min-h-[40px] items-center gap-3 rounded-md px-3 py-1.5 text-sm lg:min-h-[34px] lg:py-1 font-medium text-ink-soft hover:bg-paper-2 hover:text-ink;
   }
+  /* You are here: sign-green text on a pale wash with a sign-green edge. */
   .sidebar-link-active {
-    @apply bg-lagoon-50 text-lagoon-dark;
+    @apply bg-lagoon-50 font-semibold text-building-sign hover:bg-lagoon-50 hover:text-building-sign;
+    box-shadow: inset 3px 0 0 theme('colors.building.sign');
   }
   .sidebar-link-collapsed {
     @apply justify-center px-2;
@@ -263,7 +281,7 @@
 
   /* ===== Term bar (portal header strip) ===== */
   .telemetry-bar {
-    @apply mb-6 flex flex-wrap gap-x-8 gap-y-2 border-b border-line bg-surface px-4 py-3 text-sm sm:px-6 lg:px-8;
+    @apply flex flex-wrap gap-x-8 gap-y-2 border-b border-line bg-surface px-4 py-3 text-sm sm:px-6 lg:px-8;
   }
   .telemetry-item {
     @apply flex items-baseline gap-2;
@@ -316,6 +334,30 @@
   .now-band {
     @apply bg-sand;
     box-shadow: inset 4px 0 0 theme('colors.sand.dark');
+  }
+
+  /* ===== IT Building motifs ===== */
+  /* Condensed heavy titles, after the painted sign on the IT Building. */
+  .sign-title {
+    @apply font-display font-extrabold leading-[0.95];
+    font-stretch: 72%;
+    letter-spacing: -0.01em;
+  }
+  /* The building's floor band: aqua stripe, wall yellow, maroon base. Closes
+     every public page header. Decorative, so it is aria-hidden where used. */
+  .building-band {
+    height: 14px;
+    background: linear-gradient(
+      to bottom,
+      theme('colors.building.aqua') 0 7px,
+      theme('colors.building.wall') 7px 11px,
+      theme('colors.building.trim') 11px 14px
+    );
+  }
+  @media print {
+    .building-band {
+      display: none;
+    }
   }
 
   /* ===== Print ===== */

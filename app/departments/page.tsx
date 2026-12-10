@@ -2,7 +2,7 @@ import DetailPage, { Item } from '@/components/glance/DetailPage';
 import { getDb } from '@/lib/persistence/db';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Academic Departments — TRAC BSIT CSMS' };
+export const metadata = { title: 'Academic departments — TRAC BSIT CSMS' };
 
 export default async function Page() {
   const db = await getDb();
@@ -17,7 +17,7 @@ export default async function Page() {
 
   const items: Item[] = rows.map(r => ({
     id: r.id,
-    title: `${r.code} · ${r.name}`,
+    title: `${r.code} ${r.name}`,
     meta: `${Number(r.faculty_count)} faculty`,
   }));
   return <DetailPage title="Academic departments" subtitle="Departments under TRAC BSIT" items={items} />;

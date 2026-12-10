@@ -7,7 +7,7 @@ import { ADMIN_NAV, navFor } from '@/lib/domain/navigation';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Admin · Evidence Dashboard — TRAC BSIT CSMS',
+  title: 'Evidence — TRAC BSIT admin',
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -66,35 +66,35 @@ export default async function AdminEvidencePage() {
 
   return (
     <PortalLayout role="admin" name={session.name} links={navFor(ADMIN_NAV, '/admin/evidence')}>
-        <h1 className="mb-2 text-3xl font-bold">Evidence Dashboard</h1>
-        <p className="mb-8 text-muted">
+        <h1 className="page-title">Evidence</h1>
+        <p className="page-lead mb-8">
           Where each institutional fact comes from, and what still needs checking.
         </p>
 
         <div className="mb-8 grid gap-4 md:grid-cols-4">
           <div className="rounded border border-line bg-surface p-4">
-            <p className="text-xs text-muted">Total Facts</p>
-            <p className="mt-2 text-3xl font-bold">{facts.length}</p>
+            <p className="text-sm text-muted">Facts recorded</p>
+            <p className="sign-title mt-2 text-4xl tabular">{facts.length}</p>
           </div>
           <div className="rounded border border-seagrass/40 bg-seagrass-50 p-4">
-            <p className="text-xs text-seagrass">
-              Verified / Official
+            <p className="text-sm text-seagrass">
+              Verified or official
             </p>
-            <p className="mt-2 text-3xl font-bold">
+            <p className="sign-title mt-2 text-4xl tabular">
               {(byStatus.VERIFIED ?? 0) + (byStatus.OFFICIAL ?? 0)}
             </p>
           </div>
           <div className="rounded border border-sand-dark/50 bg-sand p-4">
-            <p className="text-xs text-ink">Pending</p>
-            <p className="mt-2 text-3xl font-bold">{byStatus.PENDING_VERIFICATION ?? 0}</p>
+            <p className="text-sm text-ink">Pending</p>
+            <p className="sign-title mt-2 text-4xl tabular">{byStatus.PENDING_VERIFICATION ?? 0}</p>
           </div>
           <div className="rounded border border-coral/40 bg-coral-50 p-4">
-            <p className="text-xs text-coral">Review Overdue</p>
-            <p className="mt-2 text-3xl font-bold">{overdue.c}</p>
+            <p className="text-sm text-coral">Review overdue</p>
+            <p className="sign-title mt-2 text-4xl tabular">{overdue.c}</p>
           </div>
         </div>
 
-        <h2 className="mb-4 text-xl font-semibold">All Facts</h2>
+        <h2 className="mb-4 text-xl font-semibold">All facts</h2>
         <div className="space-y-3">
           {facts.map((f) => (
             <article key={f.id} className="rounded border border-line bg-surface p-4">
@@ -123,7 +123,7 @@ export default async function AdminEvidencePage() {
               <h3 className="mb-1 font-medium">{f.key.replace(/_/g, ' ')}</h3>
               <p className="text-sm text-ink-soft">{f.value}</p>
               <p className="mt-2 text-xs text-muted">
-                Source: {f.source_id} · Verified: {f.verified_at}
+                Source {f.source_id}, verified {f.verified_at}
               </p>
             </article>
           ))}

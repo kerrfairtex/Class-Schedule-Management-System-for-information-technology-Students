@@ -62,7 +62,7 @@ export function LoginForm({
         <div className="w-full max-w-md">
           <div className="glass-card text-center">
             <Loader2 className="mx-auto h-8 w-8 text-lagoon animate-spin" />
-            <p className="mt-4 text-muted">Loading...</p>
+            <p className="mt-4 text-muted">Checking your session…</p>
           </div>
         </div>
       </div>
@@ -76,7 +76,7 @@ export function LoginForm({
         <div className="w-full max-w-md">
           <div className="glass-card text-center">
             <Loader2 className="mx-auto h-8 w-8 text-lagoon animate-spin" />
-            <p className="mt-4 text-muted">Redirecting...</p>
+            <p className="mt-4 text-muted">Signed in. Opening your dashboard…</p>
           </div>
         </div>
       </div>
@@ -112,7 +112,7 @@ export function LoginForm({
         router.refresh();
       }, 600);
     } catch {
-      setError('An error occurred. Please try again.');
+      setError('Could not reach the server. Check your connection and try again.');
     } finally {
       if (!success) setLoading(false);
     }
@@ -122,15 +122,15 @@ export function LoginForm({
   return (
     <div className="flex min-h-screen items-center justify-center bg-paper px-4 py-10">
       <div className="w-full max-w-md">
-        <div className="rounded-lg border border-line bg-surface">
-          
+        <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+          <div aria-hidden="true" className="building-band" />
           <div className="p-6 sm:p-8">
             <div className="mb-8">
-              <Link href="/" className="font-display text-lg font-extrabold tracking-tight text-lagoon">
+              <Link href="/" className="sign-title text-3xl text-building-sign">
                 TRAC BSIT
               </Link>
-              <h1 className="mt-4 text-2xl font-bold">{title}</h1>
-              <p className="mt-1 text-sm text-muted">{subtitle}</p>
+              <h1 className="mt-5 text-2xl font-bold">{title}</h1>
+              <p className="mt-1 text-sm text-ink-soft">{subtitle}</p>
             </div>
 
             {error && (
@@ -238,10 +238,10 @@ export function LoginForm({
                     <Check className="h-5 w-5" aria-hidden="true" />
                   )}
                   <span className={loading ? 'opacity-0' : success ? 'opacity-0' : 'opacity-100'}>
-                    Sign In
+                    Sign in
                   </span>
                   <span className={loading ? 'opacity-100' : 'opacity-0'} style={{ position: 'absolute' }}>
-                    Signing in...
+                    Signing in…
                   </span>
                   <span className={success ? 'opacity-100' : 'opacity-0'} style={{ position: 'absolute' }}>
                     Signed in

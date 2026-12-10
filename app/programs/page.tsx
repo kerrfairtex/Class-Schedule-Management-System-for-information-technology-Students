@@ -40,7 +40,7 @@ export default async function ProgramsPage() {
           lead={
             <p>
               Programs offered under the Institute of Computing Studies. Sample data is tagged{' '}
-              <code className="rounded bg-white/15 px-1">DEMO</code>.
+              <code className="rounded bg-paper-2 px-1">DEMO</code>.
             </p>
           }
         />
@@ -58,7 +58,7 @@ export default async function ProgramsPage() {
                   Department: {p.dept_name} ({p.dept_code})
                 </p>
                 <p className="text-xs text-muted">
-                  {p.section_count} section(s) · {p.subject_count} subject(s)
+                  {p.section_count} section(s), {p.subject_count} subject(s)
                 </p>
               </article>
             ))}

@@ -13,7 +13,7 @@ import {
 } from '@/lib/evidence/institutional-facts';
 
 export const metadata: Metadata = {
-  title: 'Source of Truth — TRAC BSIT CSMS',
+  title: 'Sources and evidence — TRAC BSIT CSMS',
   description:
     'Verified institutional facts and source registry for the TRAC BSIT Class Schedule Management System.',
 };
@@ -54,12 +54,12 @@ const STATUS_STYLES: Record<EvidenceStatus, { label: string; className: string }
 };
 
 const AUTHORITY_LEVELS: Record<number, string> = {
-  1: 'Primary Legal Authority',
-  2: 'Official TRAC Source',
-  3: 'CHED / Government Source',
-  4: 'Official Academic Record',
-  5: 'Secondary Source',
-  6: 'Social Media / Community Source',
+  1: 'Primary legal authority',
+  2: 'Official TRAC source',
+  3: 'CHED or government source',
+  4: 'Official academic record',
+  5: 'Secondary source',
+  6: 'Social media or community source',
 };
 
 export default function EvidencePage() {
@@ -110,7 +110,7 @@ export default function EvidencePage() {
                 </p>
                 <p className="mt-2 text-3xl font-bold">{totalSources}</p>
                 <p className="mt-1 text-xs text-muted">
-                  Level 1: {sourceCounts[1]} · Level 2: {sourceCounts[2]}
+                  Level 1: {sourceCounts[1]}, level 2: {sourceCounts[2]}
                 </p>
               </div>
               <div className="glass-card p-5">
@@ -125,7 +125,7 @@ export default function EvidencePage() {
 
           {/* Institutional Facts — per spec §67 */}
           <section className="mb-12">
-            <h2 className="mb-6 text-2xl font-semibold">Institutional Facts</h2>
+            <h2 className="mb-6 text-2xl font-semibold">Institutional facts</h2>
             <div className="space-y-4">
               {INSTITUTIONAL_FACTS.map((fact) => {
                 const source = getSource(fact.sourceId);
@@ -213,7 +213,7 @@ export default function EvidencePage() {
 
           {/* Source registry — per spec §75 */}
           <section className="mb-12">
-            <h2 className="mb-6 text-2xl font-semibold">Source Registry</h2>
+            <h2 className="mb-6 text-2xl font-semibold">Source registry</h2>
             <div className="overflow-x-auto">
               <table className="data-table">
                 <thead>
@@ -315,8 +315,7 @@ export default function EvidencePage() {
 
           <footer className="border-t border-line pt-6 text-center text-xs text-muted">
             <p>
-              Verification baseline: 2026-08-31 · TRAC BSIT Class Schedule
-              Management System
+              TRAC BSIT Class Schedule Management System. Facts verified against sources on 31 August 2026.
             </p>
           </footer>
         </div>

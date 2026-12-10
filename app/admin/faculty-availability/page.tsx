@@ -76,8 +76,8 @@ export default function FacultyAvailabilityPage() {
 
   return (
     <PortalLayout role="admin" name="Administrator" links={adminLinks}>
-        <h1 className="mb-2 text-2xl font-bold">Faculty Availability</h1>
-        <p className="mb-6 text-sm text-muted">
+        <h1 className="page-title">Faculty availability</h1>
+        <p className="page-lead mb-6">
           Mark the periods each instructor cannot teach. The schedule board warns before placing a class in one.
         </p>
 
@@ -86,7 +86,7 @@ export default function FacultyAvailabilityPage() {
         )}
 
         <div className="mb-6">
-          <label className="mb-1 block text-sm font-medium">Faculty Member</label>
+          <label className="mb-1 block text-sm font-medium">Faculty member</label>
           <select
             value={selectedId ?? ''}
             onChange={(e) => setSelectedId(Number(e.target.value))}

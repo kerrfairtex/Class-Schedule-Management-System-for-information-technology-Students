@@ -2,9 +2,10 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 /**
- * Teal title band at the top of every public page except the homepage, which
- * has its own photo hero. `width` matches the page's content column so the
- * title lines up with what follows. Prints as plain dark text on white.
+ * Title block at the top of every public page except the homepage, which has
+ * its own photo hero. Condensed title on paper, closed by the IT Building's
+ * floor band. `width` matches the page's content column so the title lines up
+ * with what follows.
  */
 export function PageHero({
   title,
@@ -22,31 +23,27 @@ export function PageHero({
   titleId?: string;
 }) {
   return (
-    <div className="bg-gradient-to-br from-lagoon-dark to-lagoon text-white print:bg-none print:text-ink">
-      <div className={`mx-auto ${width} px-4 py-8 sm:px-6 sm:py-12`}>
+    <div className="bg-paper-2">
+      <div className={`mx-auto ${width} px-4 pb-8 pt-8 sm:px-6 sm:pb-10 sm:pt-12`}>
         {back && (
-          <Link
-            href={back.href}
-            className="text-sm font-semibold text-white/90 underline decoration-white/40 underline-offset-2 hover:decoration-white focus-visible:outline-white print:hidden"
-          >
+          <Link href={back.href} className="link text-sm print:hidden">
             {back.label}
           </Link>
         )}
-        {eyebrow && <p className="text-sm text-white/90 print:text-ink-soft">{eyebrow}</p>}
+        {eyebrow && <p className="text-sm text-ink-soft">{eyebrow}</p>}
         <h1
           id={titleId}
-          className={`font-display text-3xl font-extrabold tracking-tight text-white sm:text-5xl print:text-ink ${
-            back || eyebrow ? 'mt-2' : ''
-          }`}
+          className={`sign-title text-4xl text-building-sign sm:text-6xl print:text-ink ${back || eyebrow ? 'mt-2' : ''}`}
         >
           {title}
         </h1>
         {lead && (
-          <div className="mt-3 max-w-prose text-lg text-white/90 print:text-ink-soft [&_a]:font-semibold [&_a]:text-white [&_a]:underline [&_a]:decoration-white/50 [&_a]:underline-offset-2">
+          <div className="mt-4 max-w-prose text-lg text-ink-soft [&_a]:font-semibold [&_a]:text-lagoon [&_a]:underline [&_a]:decoration-lagoon/30 [&_a]:underline-offset-2 hover:[&_a]:decoration-lagoon">
             {lead}
           </div>
         )}
       </div>
+      <div aria-hidden="true" className="building-band" />
     </div>
   );
 }

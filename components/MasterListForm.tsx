@@ -424,7 +424,7 @@ export function MasterListForm({
           />
           <Select
             name="must_change_password"
-            label="Must Change Password"
+            label="Must change password"
             options={[
               { id: 0, code: 'No' },
               { id: 1, code: 'Yes' },
@@ -437,7 +437,7 @@ export function MasterListForm({
       )}
 
       <button type="submit" disabled={loading} className="btn-primary sm:col-span-2">
-        {loading ? 'Saving...' : mode === 'edit' ? 'Save Changes' : 'Save'}
+        {loading ? 'Saving…' : mode === 'edit' ? 'Save changes' : 'Save'}
       </button>
     </form>
   );

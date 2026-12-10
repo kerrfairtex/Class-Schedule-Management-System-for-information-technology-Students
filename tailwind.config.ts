@@ -25,6 +25,10 @@ const config: Config = {
         seagrass: { DEFAULT: '#3D7A3A', 50: '#E6F1E4' },
         sand: { DEFAULT: '#F1E6C8', dark: '#B39144' },
         coral: { DEFAULT: '#B3412C', 50: '#F8E7E3' },
+        // Sampled from the IT Building itself: painted wall, stripe, base trim
+        // and the green sign lettering. `sign` is 5.9:1 or better on paper; the others
+        // are decorative only and never carry text.
+        building: { wall: '#F2DE9E', aqua: '#3FC6BF', trim: '#8C2F2B', sign: '#14683A' },
         // `primary` kept as an alias so older class names follow the palette.
         primary: { DEFAULT: '#0B6B70', dark: '#08555A', light: '#3C8E92' },
       },

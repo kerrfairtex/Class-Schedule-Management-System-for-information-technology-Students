@@ -49,34 +49,23 @@ export default async function HomePage() {
     <div className="min-h-screen">
       <PublicHeader />
       <main>
-        <section className="relative isolate overflow-hidden bg-lagoon-dark text-white">
-          <Image
-            src="/it-building.png"
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="-z-20 object-cover object-[center_45%]"
-          />
-          {/* Dark teal wash keeps the white text above 7:1 contrast over the photo. */}
-          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-br from-lagoon-dark/95 via-lagoon-dark/90 to-lagoon/80" />
-
-          <div className="mx-auto grid max-w-6xl gap-8 px-4 pb-20 pt-10 sm:px-6 sm:pb-24 sm:pt-14 lg:grid-cols-[1.35fr_1fr] lg:gap-12">
+        <section aria-labelledby="hero-heading" className="bg-paper-2">
+          <div className="mx-auto grid max-w-6xl gap-6 px-4 pb-10 pt-6 sm:px-6 sm:pt-10 lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-12 lg:pb-14 lg:pt-14">
             <div>
-              <p className="inline-flex rounded-full bg-white/15 px-3 py-1 text-sm">
+              <p className="text-ink-soft">
                 <time dateTime={`${now.date}T${now.time}`}>
                   {formatCampusDate(now.date)}, {formatTime(now.time)}
                 </time>
               </p>
-              <h1 className="mt-4 font-display text-5xl font-extrabold leading-[1.02] tracking-tight text-white sm:text-6xl">
+              <h1 id="hero-heading" className="sign-title mt-2 text-6xl text-building-sign sm:text-8xl">
                 Find your class.
               </h1>
-              <p className="mt-4 max-w-prose text-lg text-white/90">
+              <p className="mt-4 max-w-prose text-lg text-ink-soft">
                 Weekly timetables, rooms and instructors for every BSIT section at {ORGANIZATION.college}. No account
                 needed.
               </p>
 
-              <div className="mt-8 rounded-xl bg-surface p-5 text-ink shadow-card sm:p-6">
+              <div className="mt-6 rounded-xl border border-line bg-surface p-5 shadow-card sm:p-6">
                 {entries.length === 0 ? (
                   <p className="notice-warning">
                     This semester&apos;s timetable has not been published yet. Check back after the department releases
@@ -87,9 +76,53 @@ export default async function HomePage() {
                 )}
               </div>
             </div>
+            <figure className="order-first lg:order-last">
+              <div className="relative aspect-[16/7] overflow-hidden rounded-xl sm:aspect-[16/9] lg:aspect-[4/3]">
+                <Image
+                  src="/it-building.png"
+                  alt="The two-storey Information Technology Building at TRAC, painted yellow with an aqua stripe and a green sign."
+                  fill
+                  priority
+                  sizes="(min-width: 1024px) 520px, 100vw"
+                  className="object-cover object-[center_55%]"
+                />
+              </div>
+              <figcaption className="mt-2 text-sm text-muted">
+                The Information Technology Building, {ORGANIZATION.shortName} campus in Nalil, Bongao.
+              </figcaption>
+            </figure>
+          </div>
+          <div aria-hidden="true" className="building-band" />
+        </section>
 
-            <aside aria-labelledby="now-heading" className="self-start overflow-hidden rounded-xl bg-surface text-ink shadow-card">
-              <div className="flex items-baseline justify-between gap-3 border-b border-line bg-lagoon-50 px-5 py-4">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:py-12">
+          <div className="space-y-8">
+            <ul aria-label="At a glance" className="grid gap-3 sm:grid-cols-3">
+              {stats.map((s) => (
+                <li key={s.label}>
+                  <Link
+                    href={s.href}
+                    className="block h-full rounded-xl border border-line bg-surface px-4 py-4 hover:border-lagoon"
+                  >
+                    <span className={`sign-title block text-4xl tabular ${s.tone}`}>{s.value}</span>
+                    <span className="mt-1 block text-sm text-ink-soft">{s.label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            <section aria-labelledby="news-heading" className="rounded-xl border border-line bg-surface p-5 shadow-card sm:p-6">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 id="news-heading" className="text-2xl font-bold">Announcements</h2>
+                <Link href="/announcements" className="link text-sm">See all</Link>
+              </div>
+              <AnnouncementList items={announcements} empty="No announcements right now." />
+            </section>
+          </div>
+
+          <div className="space-y-8">
+            <aside aria-labelledby="now-heading" className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+              <div className="flex items-baseline justify-between gap-3 border-b border-line px-5 py-4">
                 <h2 id="now-heading" className="text-lg font-bold">Right now</h2>
                 <Link href="/today" className="link text-sm">All of today</Link>
               </div>
@@ -129,45 +162,19 @@ export default async function HomePage() {
                 </div>
               )}
             </aside>
+
+            <section aria-labelledby="about-heading" className="rounded-xl border border-line bg-lagoon-50 p-5 sm:p-6">
+              <h2 id="about-heading" className="text-2xl font-bold">BSIT at TRAC</h2>
+              <p className="mt-3 text-ink-soft">
+                The Bachelor of Science in Information Technology is offered by the {ORGANIZATION.institute} of{' '}
+                {ORGANIZATION.college} in {ORGANIZATION.location}. The college was established by Batas Pambansa Blg.
+                384 in 1983.
+              </p>
+              <p className="mt-4">
+                <Link href="/about" className="btn-primary">About the program</Link>
+              </p>
+            </section>
           </div>
-        </section>
-
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <ul aria-label="At a glance" className="relative -mt-10 grid gap-3 sm:grid-cols-3 sm:gap-4">
-            {stats.map((s) => (
-              <li key={s.label}>
-                <Link
-                  href={s.href}
-                  className="block h-full rounded-xl border border-line bg-surface px-5 py-4 shadow-card hover:border-lagoon"
-                >
-                  <span className={`block font-display text-3xl font-extrabold tabular ${s.tone}`}>{s.value}</span>
-                  <span className="block text-sm text-ink-soft">{s.label}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.35fr_1fr] lg:gap-12">
-          <section aria-labelledby="news-heading" className="rounded-xl border border-line bg-surface p-5 shadow-card sm:p-6">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 id="news-heading" className="text-2xl font-bold">Announcements</h2>
-              <Link href="/announcements" className="link text-sm">See all</Link>
-            </div>
-            <AnnouncementList items={announcements} empty="No announcements right now." />
-          </section>
-
-          <section aria-labelledby="about-heading" className="self-start rounded-xl border border-line bg-lagoon-50 p-5 sm:p-6">
-            <h2 id="about-heading" className="text-2xl font-bold">BSIT at TRAC</h2>
-            <p className="mt-3 text-ink-soft">
-              The Bachelor of Science in Information Technology is offered by the {ORGANIZATION.institute} of{' '}
-              {ORGANIZATION.college} in {ORGANIZATION.location}. The college was established by Batas Pambansa Blg.
-              384 in 1983.
-            </p>
-            <p className="mt-4">
-              <Link href="/about" className="btn-primary">About the program</Link>
-            </p>
-          </section>
         </div>
       </main>
       <PublicFooter />

@@ -45,19 +45,19 @@ export default function FacultySchedulePage() {
     >
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4 print:mb-2">
         <div>
-          <h1 className="text-2xl font-bold">Teaching Schedule</h1>
-          <p className="text-sm text-muted">Your approved and published classes this semester.</p>
+          <h1 className="page-title">Teaching schedule</h1>
+          <p className="page-lead">Your approved and published classes this semester.</p>
         </div>
         <div className="flex items-center gap-2">
           <ViewToggle view={view} onChange={setView} />
           <button onClick={() => window.print()} className="btn-secondary flex items-center gap-2">
             <Printer className="h-4 w-4" />
-            Print / PDF
+            Print or save as PDF
           </button>
         </div>
       </div>
 
-      <PrintHeader title="Faculty Teaching Schedule" subtitle={semester?.name || ''} name={name} />
+      <PrintHeader title="Faculty teaching schedule" subtitle={semester?.name || ''} name={name} />
 
       {view === 'grid' ? (
         <TimeGrid

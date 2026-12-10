@@ -16,27 +16,27 @@ export default function Error({
   }, [error]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-paper px-6 text-ink">
-      <div role="alert" className="max-w-md text-center">
-        <p className="text-sm font-semibold text-coral">Error</p>
-        <h1 className="mt-2 text-3xl font-bold">Something went wrong</h1>
-        <p className="mt-3 text-muted">
-          The page could not be loaded. Please try again. If it keeps happening, contact the BSIT department.
+    <div className="flex min-h-screen flex-col bg-paper text-ink">
+      <div aria-hidden="true" className="building-band" />
+      <main role="alert" className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-6 py-16">
+        <Link href="/" className="sign-title text-2xl text-building-sign">
+          TRAC BSIT
+        </Link>
+        <h1 className="sign-title mt-6 text-5xl text-ink sm:text-6xl">This page did not load</h1>
+        <p className="mt-4 text-lg text-ink-soft">
+          The server could not finish loading this page. Try again. If it keeps failing, tell the BSIT department
+          {error.digest ? ' and give them this reference:' : '.'}
         </p>
-        {error.digest && <p className="mt-2 text-xs text-muted">Reference: {error.digest}</p>}
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => retry()}
-            className="rounded-lg bg-lagoon px-4 py-2 font-medium text-white hover:bg-lagoon-dark"
-          >
+        {error.digest && <p className="mt-3 font-semibold text-ink">{error.digest}</p>}
+        <div className="mt-8 flex flex-wrap gap-3">
+          <button type="button" onClick={() => retry()} className="btn-primary">
             Try again
           </button>
-          <Link href="/" className="rounded-lg border border-line px-4 py-2 hover:border-lagoon">
-            Go home
+          <Link href="/" className="btn-secondary">
+            Go to the home page
           </Link>
         </div>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

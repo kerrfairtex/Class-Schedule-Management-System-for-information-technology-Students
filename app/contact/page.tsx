@@ -62,7 +62,7 @@ export default async function ContactPage() {
                 </p>
                 <p className="mt-1 text-xs text-muted">
                   Status: <strong>{c.data_environment}</strong>
-                  {c.verified_at && ` · Verified ${c.verified_at}`}
+                  {c.verified_at && `, verified ${c.verified_at}`}
                 </p>
               </article>
             ))}

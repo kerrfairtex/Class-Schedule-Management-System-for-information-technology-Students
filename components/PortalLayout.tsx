@@ -2,13 +2,15 @@
 
 import { useState, useSyncExternalStore, useCallback, useEffect } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Menu, X, LayoutDashboard, Users, BookOpen, GraduationCap, Building2, Calendar, AlertTriangle, Activity, Database, CalendarRange, DoorOpen, Megaphone, ScrollText, BadgeCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Menu, X, LayoutDashboard, Users, BookOpen, GraduationCap, Building2, Calendar, AlertTriangle, Activity, Database, CalendarRange, DoorOpen, Megaphone, ScrollText, BadgeCheck, KeyRound, LogOut } from 'lucide-react';
 import { ORGANIZATION } from '@/lib/domain/constants';
 import { TermBar, type TermBarData } from './TermBar';
 
 interface NavLink {
   href: string;
   label: string;
+  /** Sidebar heading this link sits under. Consecutive links share one heading. */
+  group?: string;
   icon?: React.ReactNode;
   active?: boolean;
   moduleId?: string;
@@ -23,6 +25,8 @@ interface PortalLayoutProps {
   /** Term, week and conflict count shown under the header. */
   termBar?: TermBarData;
 }
+
+const ROLE_LABEL = { admin: 'Administrator', faculty: 'Faculty', student: 'Student' } as const;
 
 const MODULE_ICONS: Record<string, React.ReactNode> = {
   'admin-control': <LayoutDashboard className="h-4 w-4" />,
@@ -41,6 +45,7 @@ const MODULE_ICONS: Record<string, React.ReactNode> = {
   'announcements': <Megaphone className="h-4 w-4" />,
   'audit-log': <ScrollText className="h-4 w-4" />,
   'evidence': <BadgeCheck className="h-4 w-4" />,
+  'password': <KeyRound className="h-4 w-4" />,
 };
 
 function subscribeSidebar(_role: string) {
@@ -56,6 +61,26 @@ function getSidebarSnapshot(role: string): string {
 
 function getServerSidebarSnapshot(): string {
   return 'false';
+}
+
+/** "TRAC BSIT" set like the painted sign on the IT Building. */
+function Wordmark({ className = '' }: { className?: string }) {
+  return (
+    <Link href="/" className={`sign-title text-building-sign ${className}`}>
+      {ORGANIZATION.shortName} {ORGANIZATION.departmentCode}
+    </Link>
+  );
+}
+
+/** Links split into runs that share a `group` heading, in menu order. */
+function groupLinks<T extends { group?: string }>(links: T[]) {
+  const groups: { name?: string; links: T[] }[] = [];
+  for (const link of links) {
+    const last = groups[groups.length - 1];
+    if (last && last.name === link.group) last.links.push(link);
+    else groups.push({ name: link.group, links: [link] });
+  }
+  return groups;
 }
 
 export function PortalLayout({
@@ -99,7 +124,7 @@ export function PortalLayout({
     <div className="flex min-h-screen bg-paper">
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/60 lg:hidden"
+          className="fixed inset-0 z-40 bg-ink/50 lg:hidden"
           onClick={() => setMobileOpen(false)}
           aria-hidden="true"
         />
@@ -116,25 +141,28 @@ export function PortalLayout({
         onClose={() => setMobileOpen(false)}
       />
       <div
-        className={`flex min-w-0 flex-1 flex-col transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-72'}`}
+        className={`flex min-w-0 flex-1 flex-col ${sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-72'}`}
       >
-        <header className="border-b border-line bg-surface sticky top-0 z-30 lg:hidden">
+        <header className="sticky top-0 z-30 border-b border-line bg-surface lg:hidden print:hidden">
           <div className="flex h-14 items-center gap-3 px-4">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               className="btn-icon"
-              aria-label="Open navigation menu"
+              aria-label="Open menu"
               aria-expanded={mobileOpen}
               aria-controls="portal-sidebar"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <p className="truncate text-sm font-semibold text-ink">{name}</p>
+            <Wordmark className="text-2xl" />
+            <p className="ml-auto truncate text-sm text-ink-soft">{name}</p>
           </div>
         </header>
         {termBar && <TermBar data={termBar} />}
-        <main className="flex-1 p-4 pt-4 sm:p-6 lg:p-8">{children}</main>
+        {/* Meets the sidebar's band at the corner, like the building's floor band. */}
+        <div aria-hidden="true" className="building-band" />
+        <main className="flex-1 p-4 pt-6 sm:p-6 sm:pt-8 lg:p-8 lg:pt-10">{children}</main>
       </div>
     </div>
   );
@@ -144,7 +172,7 @@ interface PortalSidebarProps {
   role: 'admin' | 'faculty' | 'student';
   name: string;
   details?: { label: string; value: string }[];
-  links: { href: string; label: string; icon?: React.ReactNode; active?: boolean; moduleId?: string }[];
+  links: NavLink[];
   collapsed: boolean;
   mobileOpen: boolean;
   onToggle: () => void;
@@ -152,29 +180,25 @@ interface PortalSidebarProps {
 }
 
 function PortalSidebar({ role, name, details, links, collapsed, mobileOpen, onToggle, onClose }: PortalSidebarProps) {
-
   return (
     <aside
       id="portal-sidebar"
-      aria-label={`${role} navigation`}
+      aria-label={`${ROLE_LABEL[role]} menu`}
       className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''} ${mobileOpen ? 'translate-x-0' : 'invisible -translate-x-full'} lg:visible lg:translate-x-0`}
     >
-      <div className="flex h-16 items-center justify-between border-b border-line px-4">
+      <div className={`flex items-start justify-between gap-2 px-4 pb-4 pt-5 ${collapsed ? 'lg:justify-center lg:px-2' : ''}`}>
         {!collapsed && (
           <div className="min-w-0">
-            <Link href="/" className="font-display text-base font-extrabold tracking-tight text-lagoon">
-              TRAC BSIT
-            </Link>
-            <p className="truncate text-sm text-muted">
-              {role === 'admin' ? 'Administrator' : 'Faculty'}: {name}
-            </p>
+            <Wordmark className="block text-4xl" />
+            <p className="mt-2 text-sm font-semibold text-ink">{ROLE_LABEL[role]}</p>
+            <p className="truncate text-sm text-ink-soft">{name}</p>
           </div>
         )}
         <button
           type="button"
           onClick={onToggle}
           className="btn-icon hidden flex-shrink-0 lg:inline-flex"
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}
           suppressHydrationWarning
         >
           {collapsed ? <ChevronRight className="h-5 w-5" /> : <ChevronLeft className="h-5 w-5" />}
@@ -183,14 +207,14 @@ function PortalSidebar({ role, name, details, links, collapsed, mobileOpen, onTo
           type="button"
           onClick={onClose}
           className="btn-icon flex-shrink-0 lg:hidden"
-          aria-label="Close navigation menu"
+          aria-label="Close menu"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
 
       {!collapsed && details && details.length > 0 && (
-        <dl className="space-y-2 border-b border-line p-4 text-sm">
+        <dl className="mx-4 space-y-1 border-y border-line py-3 text-sm">
           {details.map((d) => (
             <div key={d.label} className="flex justify-between gap-3">
               <dt className="text-muted">{d.label}</dt>
@@ -200,49 +224,57 @@ function PortalSidebar({ role, name, details, links, collapsed, mobileOpen, onTo
         </dl>
       )}
 
-      <nav className="flex-1 overflow-y-auto p-3 space-y-1">
-        {links.map((link) => {
-          const Icon = link.icon || MODULE_ICONS[link.moduleId || ''] || <LayoutDashboard className="h-4 w-4" />;
-          const isActive = link.active;
-
+      <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-2">
+        {groupLinks(links).map((group, gi) => {
+          const headingId = group.name ? `nav-${role}-${gi}` : undefined;
           return (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={`sidebar-link ${isActive ? 'sidebar-link-active' : ''} ${collapsed ? 'sidebar-link-collapsed' : ''}`}
-              title={collapsed ? link.label : undefined}
-              aria-current={isActive ? 'page' : undefined}
-              onClick={onClose}
-            >
-              <span className="flex h-8 w-8 items-center justify-center" aria-hidden="true">
-                {Icon}
-              </span>
-              {!collapsed && <span className="truncate">{link.label}</span>}
-            </Link>
+            <div key={`${group.name ?? 'links'}-${gi}`} className={gi > 0 ? 'mt-4 lg:mt-3' : 'mt-1'}>
+              {group.name && !collapsed && (
+                <p id={headingId} className="sidebar-group">{group.name}</p>
+              )}
+              {group.name && collapsed && gi > 0 && <hr className="mx-3 mb-2 border-line" />}
+              <ul aria-labelledby={collapsed ? undefined : headingId} className="space-y-0.5">
+                {group.links.map((link) => {
+                  const Icon = link.icon || MODULE_ICONS[link.moduleId || ''] || <LayoutDashboard className="h-4 w-4" />;
+                  const isActive = link.active;
+                  return (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        className={`sidebar-link ${isActive ? 'sidebar-link-active' : ''} ${collapsed ? 'sidebar-link-collapsed' : ''}`}
+                        title={collapsed ? link.label : undefined}
+                        aria-label={collapsed ? link.label : undefined}
+                        aria-current={isActive ? 'page' : undefined}
+                        onClick={onClose}
+                      >
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center" aria-hidden="true">
+                          {Icon}
+                        </span>
+                        {!collapsed && <span className="truncate">{link.label}</span>}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           );
         })}
       </nav>
 
-      {!collapsed && (
-        <div className="border-t border-line p-4">
-          <form action="/api/auth/logout" method="POST">
-            <button type="submit" className="btn-secondary w-full gap-2 justify-center">
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
-              Logout
+      <div className={`border-t border-line ${collapsed ? 'flex justify-center p-3' : 'p-4'}`}>
+        <form action="/api/auth/logout" method="POST">
+          {collapsed ? (
+            <button type="submit" className="btn-icon" title="Sign out" aria-label="Sign out">
+              <LogOut className="h-5 w-5" aria-hidden="true" />
             </button>
-          </form>
-        </div>
-      )}
-
-      {collapsed && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2">
-          <form action="/api/auth/logout" method="POST">
-            <button type="submit" className="btn-icon p-2" title="Logout">
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+          ) : (
+            <button type="submit" className="btn-secondary w-full">
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              Sign out
             </button>
-          </form>
-        </div>
-      )}
+          )}
+        </form>
+      </div>
     </aside>
   );
 }
@@ -275,10 +307,11 @@ export function ViewToggle({
   onChange: (v: 'grid' | 'list') => void;
 }) {
   return (
-    <div className="flex rounded-lg border border-line bg-surface print:hidden">
+    <div role="group" aria-label="Layout" className="flex overflow-hidden rounded-md border border-line-strong bg-surface print:hidden">
       <button
         type="button"
         onClick={() => onChange('grid')}
+        aria-pressed={view === 'grid'}
         className={`px-3 py-1.5 text-sm font-medium transition ${view === 'grid' ? 'bg-lagoon text-white' : 'text-muted hover:text-ink'}`}
       >
         Grid
@@ -286,6 +319,7 @@ export function ViewToggle({
       <button
         type="button"
         onClick={() => onChange('list')}
+        aria-pressed={view === 'list'}
         className={`px-3 py-1.5 text-sm font-medium transition ${view === 'list' ? 'bg-lagoon text-white' : 'text-muted hover:text-ink'}`}
       >
         List

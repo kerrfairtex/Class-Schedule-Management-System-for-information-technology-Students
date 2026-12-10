@@ -2,7 +2,7 @@ import DetailPage, { Item } from '@/components/glance/DetailPage';
 import { getPublicSchedules } from '@/lib/modules/mod-03-schedule-engine/service';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Class Sections Scheduled — TRAC BSIT CSMS' };
+export const metadata = { title: 'Class sections scheduled — TRAC BSIT CSMS' };
 
 const capitalize = (s = '') => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -13,8 +13,8 @@ export default async function Page() {
 
   const items: Item[] = rows.map((r) => ({
     id: r.id,
-    title: `${r.section_code} · ${r.subject_code} · ${r.subject_name}`,
-    meta: `${capitalize(r.day_of_week)} ${r.start_time}–${r.end_time} · ${r.room_code} · ${r.faculty_name}`,
+    title: `${r.section_code}: ${r.subject_code} ${r.subject_name}`,
+    meta: `${capitalize(r.day_of_week)} ${r.start_time}–${r.end_time}, ${r.room_code}, ${r.faculty_name}`,
     tag: `Year ${r.year_level}`,
   }));
   return (

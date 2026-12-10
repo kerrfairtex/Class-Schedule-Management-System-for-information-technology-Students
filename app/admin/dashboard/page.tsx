@@ -94,9 +94,9 @@ export default async function AdminDashboardPage() {
         <h2 id="pipeline-heading" className="text-xl font-bold">Classes this semester</h2>
         <ol className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4">
           {PIPELINE.map((st) => (
-            <li key={st} className="bg-surface p-4">
-              <p className="text-sm text-muted">{STATUS_LABEL[st]}</p>
-              <p className="font-display text-3xl font-bold tabular">{byStatus.get(st) ?? 0}</p>
+            <li key={st} className={`p-4 ${st === 'PUBLISHED' ? 'bg-seagrass-50' : 'bg-surface'}`}>
+              <p className="sign-title text-5xl tabular text-ink">{byStatus.get(st) ?? 0}</p>
+              <p className="mt-1 text-sm text-ink-soft">{STATUS_LABEL[st]}</p>
             </li>
           ))}
         </ol>

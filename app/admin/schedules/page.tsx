@@ -6,7 +6,7 @@ import { ADMIN_NAV, navFor } from '@/lib/domain/navigation';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Admin · Schedules — TRAC BSIT CSMS',
+  title: 'Schedule status — TRAC BSIT admin',
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -78,13 +78,13 @@ export default async function AdminSchedulesPage() {
 
   return (
     <PortalLayout role="admin" name={session.name} links={navFor(ADMIN_NAV, '/admin/schedules')}>
-        <h1 className="mb-2 text-3xl font-bold">Schedule Management</h1>
-        <p className="mb-2 text-muted">
+        <h1 className="page-title">Schedule status</h1>
+        <p className="page-lead">
           Active semester: <strong>{activeSemester?.name ?? 'None'}</strong>
         </p>
         <p className="mb-8 text-sm text-muted">
           Classes move from draft to pending review, approved, then published.
-          PUBLISHED requires zero blocking conflicts.
+          A class can be published only when it has no blocking conflicts.
         </p>
 
         <div className="mb-8 grid gap-3 md:grid-cols-6">
@@ -93,15 +93,15 @@ export default async function AdminSchedulesPage() {
               key={key}
               className={`rounded border p-3 text-center ${STATUS_COLOR[key]}`}
             >
-              <p className="text-xs">{label}</p>
-              <p className="mt-1 text-2xl font-bold">{byStatus[key] ?? 0}</p>
+              <p className="text-sm">{label}</p>
+              <p className="sign-title mt-1 text-4xl tabular">{byStatus[key] ?? 0}</p>
             </div>
           ))}
         </div>
 
         {schedules.length === 0 ? (
           <div className="rounded border border-sand-dark/50 bg-sand p-4 text-sm text-ink">
-            <strong>No schedules yet.</strong> Use the Schedule Board to create
+            <strong>No schedules yet.</strong> Use the schedule board to create
             draft schedules. They will appear here as DRAFT until they are
             transitioned through the approval workflow.
           </div>

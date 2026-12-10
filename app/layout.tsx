@@ -5,7 +5,8 @@ import { SYSTEM_IDENTITY } from '@/lib/domain/constants';
 import { SITE_URL } from '@/lib/site';
 
 // Body: Atkinson Hyperlegible, designed for legibility (small phones, bright
-// daylight). Headings: Archivo, a sturdy civic grotesque.
+// daylight). Headings: Archivo, a sturdy civic grotesque; its width axis
+// gives the condensed cut used for page titles, after the IT Building sign.
 const body = Atkinson_Hyperlegible({
   subsets: ['latin'],
   weight: ['400', '700'],
@@ -15,6 +16,7 @@ const body = Atkinson_Hyperlegible({
 
 const display = Archivo({
   subsets: ['latin'],
+  axes: ['wdth'],
   variable: '--font-display',
   display: 'swap',
 });

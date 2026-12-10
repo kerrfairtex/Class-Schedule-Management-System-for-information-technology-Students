@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { CalendarDays } from 'lucide-react';
 import { ORGANIZATION } from '@/lib/domain/constants';
 
 export const PUBLIC_NAV = [
@@ -25,24 +24,19 @@ export function PublicHeader({ active }: { active?: string }) {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 px-4 sm:px-6">
         <Link
           href="/"
-          className="flex items-center gap-2.5 py-3"
+          className="flex items-baseline gap-2.5 py-3"
           aria-label={`${ORGANIZATION.shortName} ${ORGANIZATION.departmentCode} class schedules, home`}
         >
-          <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-lg bg-lagoon text-white">
-            <CalendarDays className="h-5 w-5" />
+          <span className="sign-title text-3xl text-building-sign">
+            {ORGANIZATION.shortName} {ORGANIZATION.departmentCode}
           </span>
-          <span className="leading-tight">
-            <span className="block font-display text-lg font-extrabold tracking-tight text-lagoon">
-              {ORGANIZATION.shortName} {ORGANIZATION.departmentCode}
-            </span>
-            <span className="block text-xs text-muted">Class schedules</span>
-          </span>
+          <span className="text-sm text-ink-soft">Class schedules</span>
         </Link>
         <Link
           href="/login"
           className="ml-auto inline-flex min-h-[40px] items-center rounded-md border border-lagoon px-3.5 text-sm font-semibold text-lagoon hover:bg-lagoon hover:text-white md:order-last md:ml-0"
         >
-          Sign-in
+          Staff sign in
         </Link>
         <nav
           aria-label="Main"
