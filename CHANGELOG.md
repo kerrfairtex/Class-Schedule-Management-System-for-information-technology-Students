@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Master list form
+- **Fixed:** lecture and lab hours on the subject form are checked in the browser with
+  the same rule as the server (0 to 40, in steps of 0.5), so a bad value is highlighted
+  instead of being sent as NaN.
+- **Fixed:** error and hint ids on the master list form share its `ml-` prefix, so
+  screen readers link each message to the right input.
+
 ### Section picker
 - **Changed:** year groups read "1st year", "2nd year", "3rd year" instead of "Year 1".
 - **Changed:** a section with no published classes is shown greyed out as "No classes
