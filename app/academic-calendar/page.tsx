@@ -6,7 +6,7 @@ import { PublicFooter } from '@/components/public/PublicFooter';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Academic Calendar — TRAC BSIT CSMS',
+  title: 'Academic calendar — TRAC BSIT CSMS',
 };
 
 export default async function AcademicCalendarPage() {

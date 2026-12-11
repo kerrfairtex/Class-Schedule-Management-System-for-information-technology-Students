@@ -15,9 +15,13 @@ export async function logAudit(
     entityId === null || entityId === undefined || !Number.isFinite(entityId)
       ? null
       : entityId;
+  // The user id comes from the session cookie, which outlives its users row
+  // (a reseed re-creates the admin with a new id). Look it up instead of
+  // trusting it: an unknown id is logged as NULL rather than failing the
+  // users foreign key after the audited change has already been written.
   await db.prepare(
     `INSERT INTO audit_logs (user_id, action, entity_type, entity_id, details)
-     VALUES (?, ?, ?, ?, ?)`
+     VALUES ((SELECT id FROM users WHERE id = ?), ?, ?, ?, ?)`
   ).run(userId ?? null, action, entityType ?? null, safeEntityId, details ?? null);
 }
 

@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+### Master list form
+- **Fixed:** lecture and lab hours on the subject form are checked in the browser with
+  the same rule as the server (0 to 40, in steps of 0.5), so a bad value is highlighted
+  instead of being sent as NaN.
+- **Fixed:** error and hint ids on the master list form share its `ml-` prefix, so
+  screen readers link each message to the right input.
+- **Fixed:** adding a user always failed with "Role must be admin, faculty or student":
+  the role list sent 1 or 2 instead of the role name. It now defaults to Faculty.
+- **Fixed:** when a sign-in outlived its user account (for example after a reseed
+  re-created the admin), every add or edit saved the record and then answered "That
+  record is still referenced by other records", so a retry said the code already
+  existed. The audit log now records such changes without a user instead of failing.
+
+### IT Building look across every page
+- **Changed:** page titles, the homepage and the TRAC BSIT wordmark use a condensed heavy
+  cut of Archivo in the sign green of the IT Building. The building's floor band (aqua
+  stripe, wall yellow, maroon base) closes every public page header and runs down the
+  portal sidebar edge, meeting a matching band under the term bar.
+- **Changed:** the admin and faculty menus are grouped (Overview, Timetable, Campus,
+  Records, Account; Teaching, Public site, Account) and every menu label is sentence case
+  and matches its page title, for example "Conflicts" instead of "Conflict Detection" and
+  "Schedule status" instead of "Schedule Management". The faculty dashboard is "Your week".
+- **Changed:** "Sign-in" is now "Staff sign in", "Logout" is "Sign out", and Title Case
+  labels, browser titles and "·"-joined details were rewritten in plain sentence case.
+- **Changed:** sign-in, change password, page not found and error pages share the
+  wordmark and band; change password links back to your dashboard.
+- **Fixed:** the change password labels were not linked to their inputs, so screen
+  readers announced unlabeled fields. The grid/list toggle now reports which view is on.
+
 ### Section picker
 - **Changed:** year groups read "1st year", "2nd year", "3rd year" instead of "Year 1".
 - **Changed:** a section with no published classes is shown greyed out as "No classes

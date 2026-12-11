@@ -35,7 +35,7 @@ export function PublicFooter() {
           <ul className="mt-3 space-y-2 text-sm">
             <li><Link className={footerLink} href="/about">About TRAC BSIT</Link></li>
             <li><Link className={footerLink} href="/user-guide">User guide</Link></li>
-            <li><Link className={footerLink} href="/login">Sign-in</Link></li>
+            <li><Link className={footerLink} href="/login">Staff sign in</Link></li>
           </ul>
         </nav>
 

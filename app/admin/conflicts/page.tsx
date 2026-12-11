@@ -7,7 +7,7 @@ import { ADMIN_NAV, navFor } from '@/lib/domain/navigation';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Admin · Conflicts — TRAC BSIT CSMS',
+  title: 'Conflicts — TRAC BSIT admin',
 };
 
 export default async function AdminConflictsPage() {
@@ -76,21 +76,21 @@ export default async function AdminConflictsPage() {
 
   return (
     <PortalLayout role="admin" name={session.name} links={navFor(ADMIN_NAV, '/admin/conflicts')}>
-        <h1 className="mb-2 text-3xl font-bold">Conflict Detection</h1>
-        <p className="mb-8 text-muted">
+        <h1 className="page-title">Conflicts</h1>
+        <p className="page-lead mb-8">
           Active semester: <strong>{activeSemester?.name ?? 'None'}</strong>
         </p>
 
         <div className="mb-8 grid gap-4 md:grid-cols-3">
           <div className="rounded border border-coral/40 bg-coral-50 p-4">
-            <p className="text-xs text-coral">
-              Schedules With Blocking Conflicts
+            <p className="text-sm text-coral">
+              Classes with a blocking conflict
             </p>
-            <p className="mt-2 text-3xl font-bold">{details.length}</p>
+            <p className="sign-title mt-2 text-5xl tabular">{details.length}</p>
           </div>
           <div className="rounded border border-seagrass/40 bg-seagrass-50 p-4">
-            <p className="text-xs text-seagrass">
-              Validation Required
+            <p className="text-sm text-seagrass">
+              Publishing is blocked
             </p>
             <p className="mt-2 text-sm">
               Schedules with blocking conflicts cannot transition to{' '}
@@ -98,11 +98,11 @@ export default async function AdminConflictsPage() {
             </p>
           </div>
           <div className="rounded border border-line bg-surface p-4">
-            <p className="text-xs text-muted">
-              Conflict Categories
+            <p className="text-sm text-muted">
+              What is checked
             </p>
             <p className="mt-2 text-xs leading-relaxed text-ink-soft">
-              faculty · room · section · capacity · availability
+              Instructor, room and section double-booking, room capacity and instructor availability.
             </p>
           </div>
         </div>
@@ -126,7 +126,7 @@ export default async function AdminConflictsPage() {
                   </span>
                 </div>
                 <p className="mb-2 text-sm">
-                  <strong>{d.subject}</strong> · {d.section} · {d.faculty} · {d.room}
+                  <strong>{d.subject}</strong>, {d.section}, {d.faculty}, {d.room}
                 </p>
                 <ul className="space-y-1 text-sm text-coral">
                   {d.conflicts.map((c, i) => (

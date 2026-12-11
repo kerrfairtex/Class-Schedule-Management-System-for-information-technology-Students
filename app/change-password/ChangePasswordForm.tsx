@@ -31,7 +31,7 @@ export function ChangePasswordForm({ mustChange }: ChangePasswordFormProps) {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || 'Failed to change password');
+        setError(data.error || 'Your password was not changed. Check the current password and try again.');
         setLoading(false);
         return;
       }
@@ -42,16 +42,16 @@ export function ChangePasswordForm({ mustChange }: ChangePasswordFormProps) {
         router.refresh();
       }, 1500);
     } catch {
-      setError('An error occurred. Please try again.');
+      setError('Could not reach the server. Check your connection and try again.');
       setLoading(false);
     }
   }
 
   if (success) {
     return (
-      <div className="rounded-lg border border-seagrass/40 bg-seagrass-50 p-4 text-center">
-        <p className="text-seagrass font-medium">Password changed successfully</p>
-        <p className="text-muted text-sm mt-2">Redirecting...</p>
+      <div role="status" className="notice-success">
+        <p className="font-semibold">Password changed.</p>
+        <p className="mt-1 text-ink-soft">Taking you to the home page…</p>
       </div>
     );
   }
@@ -59,17 +59,18 @@ export function ChangePasswordForm({ mustChange }: ChangePasswordFormProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && (
-        <div className="rounded-lg border border-coral/40 bg-coral-50 p-3 text-sm text-coral">
+        <div role="alert" className="notice-error">
           {error}
         </div>
       )}
 
       {!mustChange && (
         <div>
-          <label className="block text-sm font-medium text-ink-soft mb-1">
-            Current Password
+          <label htmlFor="current-password" className="label-field">
+            Current password
           </label>
           <input
+            id="current-password"
             type="password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
@@ -81,10 +82,12 @@ export function ChangePasswordForm({ mustChange }: ChangePasswordFormProps) {
       )}
 
       <div>
-        <label className="block text-sm font-medium text-ink-soft mb-1">
-          New Password
+        <label htmlFor="new-password" className="label-field">
+          New password
         </label>
         <input
+          id="new-password"
+          aria-describedby="new-password-hint"
           type="password"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
@@ -93,14 +96,15 @@ export function ChangePasswordForm({ mustChange }: ChangePasswordFormProps) {
           minLength={8}
           autoComplete="new-password"
         />
-        <p className="text-xs text-muted mt-1">Minimum 8 characters</p>
+        <p id="new-password-hint" className="hint">At least 8 characters.</p>
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-ink-soft mb-1">
-          Confirm New Password
+        <label htmlFor="confirm-password" className="label-field">
+          Type the new password again
         </label>
         <input
+          id="confirm-password"
           type="password"
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
@@ -116,7 +120,7 @@ export function ChangePasswordForm({ mustChange }: ChangePasswordFormProps) {
         disabled={loading}
         className="btn-primary w-full"
       >
-        {loading ? 'Changing...' : 'Change Password'}
+        {loading ? 'Changing password…' : 'Change password'}
       </button>
     </form>
   );

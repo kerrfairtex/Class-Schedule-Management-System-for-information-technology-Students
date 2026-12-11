@@ -10,7 +10,7 @@ import { ADMIN_NAV, navFor } from '@/lib/domain/navigation';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Admin · System Settings — TRAC BSIT CSMS',
+  title: 'Settings — TRAC BSIT admin',
 };
 
 export default async function AdminSettingsPage() {
@@ -29,8 +29,8 @@ export default async function AdminSettingsPage() {
 
   return (
     <PortalLayout role="admin" name={session.name} links={navFor(ADMIN_NAV, '/admin/settings')}>
-        <h1 className="mb-2 text-3xl font-bold">System Settings</h1>
-        <p className="mb-8 text-muted">
+        <h1 className="page-title">Settings</h1>
+        <p className="page-lead mb-8">
           Data environment and system settings.
         </p>
 
@@ -48,7 +48,7 @@ export default async function AdminSettingsPage() {
           <h2 id="rules-heading" className="mb-2 text-lg font-semibold">Scheduling rules</h2>
           <p className="mb-4 text-sm text-muted">
             Every class is checked against these limits when it is added, moved, edited or published. Classes that break
-            them cannot be saved. Each class also needs an instructor assigned to its subject in the Master List.
+            them cannot be saved. Each class also needs an instructor assigned to its subject in the master list.
           </p>
           <SchedulingRulesForm current={rules} />
         </section>

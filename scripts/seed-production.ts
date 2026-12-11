@@ -22,7 +22,7 @@ async function main() {
   const db = await getDb();
 
   // Initialize schema if needed
-  initSchema(db);
+  await initSchema(db);
 
   // Departments
   const deptCount = (db.prepare('SELECT COUNT(*) as c FROM departments').get() as { c: number }).c;

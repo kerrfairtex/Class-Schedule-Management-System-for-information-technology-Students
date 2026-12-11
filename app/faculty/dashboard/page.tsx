@@ -17,7 +17,7 @@ import { DAY_LABELS } from '@/lib/domain/constants';
 import { FACULTY_NAV, navFor } from '@/lib/domain/navigation';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Dashboard — TRAC BSIT faculty' };
+export const metadata = { title: 'Your week — TRAC BSIT faculty' };
 
 export default async function FacultyDashboardPage() {
   const session = await requireFaculty();
@@ -49,7 +49,7 @@ export default async function FacultyDashboardPage() {
       links={navFor(FACULTY_NAV, '/faculty/dashboard')}
       termBar={{ term, week: `Week ${isoWeek(now.date)}` }}
     >
-      <h1 className="page-title">Your teaching week</h1>
+      <h1 className="page-title">Your week</h1>
       <p className="page-lead">{term}.</p>
 
       {notPublic > 0 && (
@@ -67,9 +67,9 @@ export default async function FacultyDashboardPage() {
             { label: 'Subjects', value: load.subjects },
             { label: 'Sections', value: load.sections },
           ].map((m) => (
-            <div key={m.label} className="bg-surface p-4">
-              <dt className="text-sm text-muted">{m.label}</dt>
-              <dd className="font-display text-3xl font-bold tabular">{m.value}</dd>
+            <div key={m.label} className="flex flex-col-reverse bg-surface p-4">
+              <dt className="mt-1 text-sm text-ink-soft">{m.label}</dt>
+              <dd className="sign-title text-5xl tabular text-ink">{m.value}</dd>
             </div>
           ))}
         </dl>

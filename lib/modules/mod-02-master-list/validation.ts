@@ -103,6 +103,17 @@ export function toOptionalInt(
   return toInt(raw, field, errors, opts);
 }
 
+/** Weekly hours: 0 to 40 in half-hour steps; empty means "not given". */
+export function toHours(raw: unknown, field: string, errors: FieldErrors): number | undefined {
+  if (raw === undefined || raw === null || raw === '') return undefined;
+  const n = typeof raw === 'string' ? Number(raw.trim()) : Number(raw);
+  if (!Number.isFinite(n) || n < 0 || n > 40 || Math.round(n * 2) !== n * 2) {
+    errors[field] = 'Enter hours from 0 to 40, in steps of 0.5';
+    return undefined;
+  }
+  return n;
+}
+
 /**
  * Coerce a required text field. Returns a trimmed string.
  */

@@ -14,8 +14,10 @@ interface PageProps {
 
 export default async function TermSchedules({ params }: PageProps) {
   const { term } = await params;
-  const yearId = Number(term);
-  if (!Number.isFinite(yearId)) notFound();
+  // Only a positive whole number that fits a PostgreSQL integer is an id;
+  // anything else ("1.5", "99999999999") would make the query throw.
+  const yearId = /^\d{1,9}$/.test(term) ? Number(term) : NaN;
+  if (!Number.isInteger(yearId) || yearId < 1) notFound();
 
   const db = await getDb();
   const year = await db

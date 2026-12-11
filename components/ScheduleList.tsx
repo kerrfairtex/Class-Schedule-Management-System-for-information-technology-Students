@@ -69,7 +69,7 @@ export function ScheduleList({ schedules, showFaculty, showSection, filters }: S
                 {s.subject_name}
               </p>
               <p className="text-sm text-muted">
-                {DAY_LABELS[s.day_of_week || '']} · {s.start_time} – {s.end_time}
+                {DAY_LABELS[s.day_of_week || '']}, {s.start_time} to {s.end_time}
               </p>
             </div>
           </div>

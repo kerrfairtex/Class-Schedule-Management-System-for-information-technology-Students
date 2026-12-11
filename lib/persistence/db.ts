@@ -247,7 +247,8 @@ export function getDbPath(): string {
   return path.join(getDataDir(), 'csms.db');
 }
 
-export function initSchema(database: any) {
+/** Creates every table. Returns the pending promise on PostgreSQL so callers can await it. */
+export function initSchema(database: any): void | Promise<void> {
   const usePostgres = isPostgres(database);
   
   const sqliteSql = `
@@ -547,6 +548,16 @@ CREATE TABLE IF NOT EXISTS curriculum (
   semester_number INTEGER NOT NULL,
   UNIQUE(program_id, subject_id, year_level, semester_number)
 );
+-- faculty comes before sections: sections.adviser_id references it.
+CREATE TABLE IF NOT EXISTS faculty (
+  id SERIAL PRIMARY KEY,
+  employee_id TEXT UNIQUE NOT NULL,
+  first_name TEXT NOT NULL,
+  last_name TEXT NOT NULL,
+  email TEXT,
+  phone TEXT,
+  department_id INTEGER NOT NULL REFERENCES departments(id)
+);
 CREATE TABLE IF NOT EXISTS sections (
   id SERIAL PRIMARY KEY,
   code TEXT UNIQUE NOT NULL,
@@ -557,15 +568,6 @@ CREATE TABLE IF NOT EXISTS sections (
   data_environment TEXT NOT NULL DEFAULT 'DEMO',
   adviser_id INTEGER REFERENCES faculty(id) ON DELETE SET NULL,
   home_room_id INTEGER REFERENCES rooms(id) ON DELETE SET NULL
-);
-CREATE TABLE IF NOT EXISTS faculty (
-  id SERIAL PRIMARY KEY,
-  employee_id TEXT UNIQUE NOT NULL,
-  first_name TEXT NOT NULL,
-  last_name TEXT NOT NULL,
-  email TEXT,
-  phone TEXT,
-  department_id INTEGER NOT NULL REFERENCES departments(id)
 );
 CREATE TABLE IF NOT EXISTS students (
   id SERIAL PRIMARY KEY,
@@ -716,7 +718,7 @@ CREATE TABLE IF NOT EXISTS officials (
 );
   `;
 
-  database.exec(usePostgres ? pgSql : sqliteSql);
+  return database.exec(usePostgres ? pgSql : sqliteSql);
 }
 
 /**

@@ -18,7 +18,7 @@ import { DAY_LABELS } from '@/lib/domain/constants';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Class Schedules — TRAC BSIT CSMS',
+  title: 'Class schedules — TRAC BSIT CSMS',
   description: 'Find the published weekly class schedule for any BSIT section or instructor. No account needed.',
 };
 

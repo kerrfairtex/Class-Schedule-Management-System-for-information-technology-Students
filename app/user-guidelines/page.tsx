@@ -6,7 +6,7 @@ import { PublicHeader } from '@/components/public/PublicHeader';
 import { PublicFooter } from '@/components/public/PublicFooter';
 
 export const metadata: Metadata = {
-  title: 'User Guidelines — TRAC BSIT CSMS',
+  title: 'User guidelines — TRAC BSIT CSMS',
   description:
     'Usage guidelines and role-based access instructions for the TRAC BSIT Class Schedule Management System.',
 };

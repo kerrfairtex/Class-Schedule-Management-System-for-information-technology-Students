@@ -88,6 +88,7 @@ import {
   toOptionalEmail,
   toIdentifier,
   toIntArray,
+  toHours,
   formatFieldErrors,
   friendlyDbError,
   type FieldErrors,
@@ -257,17 +258,6 @@ const sectionExtra = (d: Record<string, any>) => ({
   adviser_id: d.adviser_id,
   home_room_id: d.home_room_id,
 });
-
-/** Weekly hours: 0 to 40 in half-hour steps; empty means "not given". */
-function toHours(raw: unknown, field: string, errors: FieldErrors): number | undefined {
-  if (raw === undefined || raw === null || raw === '') return undefined;
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n < 0 || n > 40 || Math.round(n * 2) !== n * 2) {
-    errors[field] = 'Enter hours from 0 to 40, in steps of 0.5';
-    return undefined;
-  }
-  return n;
-}
 
 function coerceMasterListPayload(
   body: Record<string, any>,

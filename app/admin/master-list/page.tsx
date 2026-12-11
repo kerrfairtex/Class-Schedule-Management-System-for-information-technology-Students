@@ -184,8 +184,8 @@ export default function MasterListPage() {
     <PortalLayout role="admin" name="Administrator" links={ADMIN_LINKS}>
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-ink">Master List</h1>
-            <p className="text-sm text-muted">Faculty, students, subjects, sections, rooms and user accounts.</p>
+            <h1 className="page-title">Master list</h1>
+            <p className="page-lead">Faculty, students, subjects, sections, rooms and user accounts.</p>
           </div>
           <button onClick={handleBackup} className="btn-secondary">
             Back up database
@@ -324,7 +324,7 @@ export default function MasterListPage() {
 
         {tab === 'users' && (
           <div className="mt-4">
-            <h3 className="text-sm font-medium mb-2 text-ink-soft">Reset Password</h3>
+            <h3 className="text-sm font-medium mb-2 text-ink-soft">Reset password</h3>
             <div className="flex gap-2">
               <select id="reset-username" className="input-field">
                 <option value="">Select user...</option>
@@ -335,7 +335,7 @@ export default function MasterListPage() {
                 ))}
               </select>
               <button onClick={handleResetPassword} className="btn-secondary">
-                Reset Password
+                Reset password
               </button>
             </div>
             {resetMessage && (
@@ -376,7 +376,7 @@ function getColumns(tab: Tab): string[] {
     case 'rooms':
       return ['Building', 'Code', 'Name', 'Type', 'Capacity'];
     case 'users':
-      return ['Username', 'Role', 'External ID', 'Active', 'Must Change Password'];
+      return ['Username', 'Role', 'External ID', 'Active', 'Must change password'];
     default:
       return [];
   }
@@ -478,7 +478,7 @@ function formatRows(tab: Tab, data: Record<string, unknown>[]): Record<string, u
           Role: item.role,
           'External ID': item.external_id || '',
           Active: item.is_active ? 'Yes' : 'No',
-          'Must Change Password': item.must_change_password ? 'Yes' : 'No',
+          'Must change password': item.must_change_password ? 'Yes' : 'No',
         };
       default:
         return item;

@@ -4,23 +4,26 @@ export const metadata = { title: 'Page not found — TRAC BSIT CSMS' };
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-paper px-6 text-ink">
-      <div className="max-w-md text-center">
-        <p className="text-sm font-semibold text-lagoon">404</p>
-        <h1 className="mt-2 text-3xl font-bold">Page not found</h1>
-        <p className="mt-3 text-muted">
-          The page you are looking for does not exist or has moved. Published class schedules are on the
-          Schedules page.
+    <div className="flex min-h-screen flex-col bg-paper text-ink">
+      <div aria-hidden="true" className="building-band" />
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-6 py-16">
+        <Link href="/" className="sign-title text-2xl text-building-sign">
+          TRAC BSIT
+        </Link>
+        <h1 className="sign-title mt-6 text-5xl text-ink sm:text-6xl">This page does not exist</h1>
+        <p className="mt-4 text-lg text-ink-soft">
+          The address may be mistyped, or the page has moved. Class timetables for every section are on the schedules
+          page.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link href="/" className="rounded-lg bg-lagoon px-4 py-2 font-medium text-white hover:bg-lagoon-dark">
-            Go home
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href="/schedules" className="btn-primary">
+            Find your class schedule
           </Link>
-          <Link href="/schedules" className="rounded-lg border border-line px-4 py-2 hover:border-lagoon">
-            View schedules
+          <Link href="/" className="btn-secondary">
+            Go to the home page
           </Link>
         </div>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

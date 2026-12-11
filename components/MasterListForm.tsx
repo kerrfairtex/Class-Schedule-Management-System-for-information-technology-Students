@@ -9,6 +9,7 @@ import {
   toOptionalEmail,
   toIdentifier,
   toIntArray,
+  toHours,
   type FieldErrors,
 } from '@/lib/modules/mod-02-master-list/validation';
 import {
@@ -117,8 +118,8 @@ export function MasterListForm({
         // Total units = lecture + lab units (computed on the server).
         body.lec_units = toInt(raw.lec_units ?? '0', 'lec_units', errors, { min: 0, max: 12 });
         body.lab_units = toInt(raw.lab_units ?? '0', 'lab_units', errors, { min: 0, max: 12 });
-        body.lec_hours = raw.lec_hours === '' ? undefined : Number(raw.lec_hours);
-        body.lab_hours = raw.lab_hours === '' ? undefined : Number(raw.lab_hours);
+        body.lec_hours = toHours(raw.lec_hours, 'lec_hours', errors);
+        body.lab_hours = toHours(raw.lab_hours, 'lab_hours', errors);
         break;
       }
       case 'sections': {
@@ -402,12 +403,13 @@ export function MasterListForm({
           <Select
             name="role"
             label="Role"
-            options={[
-              { id: 1, code: 'admin' },
-              { id: 2, code: 'faculty' },
+            options={[]}
+            stringOptions={[
+              { value: 'admin', label: 'Admin' },
+              { value: 'faculty', label: 'Faculty' },
             ]}
             required
-            defaultValue={defaults.role}
+            defaultValue={defaults.role ?? 'faculty'}
             error={fieldErrors.role}
           />
           <Select
@@ -423,7 +425,7 @@ export function MasterListForm({
           />
           <Select
             name="must_change_password"
-            label="Must Change Password"
+            label="Must change password"
             options={[
               { id: 0, code: 'No' },
               { id: 1, code: 'Yes' },
@@ -436,7 +438,7 @@ export function MasterListForm({
       )}
 
       <button type="submit" disabled={loading} className="btn-primary sm:col-span-2">
-        {loading ? 'Saving...' : mode === 'edit' ? 'Save Changes' : 'Save'}
+        {loading ? 'Saving…' : mode === 'edit' ? 'Save changes' : 'Save'}
       </button>
     </form>
   );
@@ -495,11 +497,11 @@ function Field({
         defaultValue={defaultValue}
         className={`input-field ${error ? 'input-field-error' : ''}`}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${name}-error` : hint ? `${name}-hint` : undefined}
+        aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
       />
-      {hint && !error && <p id={`${name}-hint`} className="hint">{hint}</p>}
+      {hint && !error && <p id={`${id}-hint`} className="hint">{hint}</p>}
       {error && (
-        <p id={`${name}-error`} className="mt-1 text-xs text-coral">
+        <p id={`${id}-error`} className="mt-1 text-xs text-coral">
           {error}
         </p>
       )}
@@ -538,7 +540,7 @@ function Select({
         defaultValue={defaultValue ?? ''}
         className={`input-field ${error ? 'input-field-error' : ''}`}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${name}-error` : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
       >
         {!stringOptions && <option value="">{emptyLabel}</option>}
         {stringOptions?.map((o) => (
@@ -553,7 +555,7 @@ function Select({
         ))}
       </select>
       {error && (
-        <p id={`${name}-error`} className="mt-1 text-xs text-coral">
+        <p id={`${id}-error`} className="mt-1 text-xs text-coral">
           {error}
         </p>
       )}
