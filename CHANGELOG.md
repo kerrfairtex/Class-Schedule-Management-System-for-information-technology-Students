@@ -8,6 +8,12 @@
   instead of being sent as NaN.
 - **Fixed:** error and hint ids on the master list form share its `ml-` prefix, so
   screen readers link each message to the right input.
+- **Fixed:** adding a user always failed with "Role must be admin, faculty or student":
+  the role list sent 1 or 2 instead of the role name. It now defaults to Faculty.
+- **Fixed:** when a sign-in outlived its user account (for example after a reseed
+  re-created the admin), every add or edit saved the record and then answered "That
+  record is still referenced by other records", so a retry said the code already
+  existed. The audit log now records such changes without a user instead of failing.
 
 ### IT Building look across every page
 - **Changed:** page titles, the homepage and the TRAC BSIT wordmark use a condensed heavy

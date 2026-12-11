@@ -403,12 +403,13 @@ export function MasterListForm({
           <Select
             name="role"
             label="Role"
-            options={[
-              { id: 1, code: 'admin' },
-              { id: 2, code: 'faculty' },
+            options={[]}
+            stringOptions={[
+              { value: 'admin', label: 'Admin' },
+              { value: 'faculty', label: 'Faculty' },
             ]}
             required
-            defaultValue={defaults.role}
+            defaultValue={defaults.role ?? 'faculty'}
             error={fieldErrors.role}
           />
           <Select

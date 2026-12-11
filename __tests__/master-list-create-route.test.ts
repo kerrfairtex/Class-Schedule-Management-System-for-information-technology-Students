@@ -1,0 +1,43 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type Database from 'better-sqlite3';
+
+// A session whose users row no longer exists, as after a reseed re-creates
+// the admin with a new id: the cookie still says id 999.
+vi.mock('@/lib/modules/mod-01-auth/session', () => ({
+  getSession: async () => ({ id: 999, role: 'admin', username: 'admin' }),
+}));
+
+import { createTestDb, destroyTestDb, type TestFixtures } from '@/lib/persistence/test-db';
+import { POST } from '@/app/api/admin/route';
+
+let db: Database.Database;
+let f: TestFixtures;
+
+async function post(body: unknown) {
+  const res = await POST(new Request('http://localhost/api/admin', { method: 'POST', body: JSON.stringify(body) }));
+  return { status: res.status, json: await res.json() };
+}
+
+describe('master list create, with a stale session user id', () => {
+  beforeEach(() => ({ db, fixtures: f } = createTestDb()));
+  afterEach(() => destroyTestDb(db));
+
+  it('creates a subject and audits it without a user', async () => {
+    const res = await post({ action: 'create-subject', code: 'IT 999', name: 'Capstone', program_id: f.programId, lec_units: 3, lab_units: 0 });
+    expect(res).toMatchObject({ status: 200, json: { success: true } });
+    expect(db.prepare("SELECT user_id FROM audit_logs WHERE entity_type = 'subject'").get()).toEqual({ user_id: null });
+  });
+
+  it('creates a section with the body the form sends', async () => {
+    const res = await post({ action: 'create-section', code: 'BSIT-3Z', program_id: f.programId, year_level: 3, semester_id: f.semesterId, capacity: 40 });
+    expect(res).toMatchObject({ status: 200, json: { success: true } });
+  });
+
+  it('creates a user when role is a role name, and rejects a numeric role', async () => {
+    const ok = await post({ action: 'create-user', data: { username: 'new.admin', role: 'admin', is_active: 1, must_change_password: 0 } });
+    expect(ok).toMatchObject({ status: 200, json: { success: true } });
+    const bad = await post({ action: 'create-user', data: { username: 'other', role: '1', is_active: 1, must_change_password: 0 } });
+    expect(bad.status).toBe(400);
+    expect(bad.json.fields.role).toBeDefined();
+  });
+});
