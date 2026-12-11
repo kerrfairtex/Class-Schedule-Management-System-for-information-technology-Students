@@ -279,26 +279,6 @@ function PortalSidebar({ role, name, details, links, collapsed, mobileOpen, onTo
   );
 }
 
-export function PrintHeader({
-  title,
-  subtitle,
-  name,
-}: {
-  title: string;
-  subtitle?: string;
-  name?: string;
-}) {
-  return (
-    <div className="mb-4 hidden print:block print-header border-b-2 border-line pb-4">
-      <p className="text-sm font-medium text-muted">{ORGANIZATION.college}</p>
-      <p className="text-sm text-muted">{ORGANIZATION.department}</p>
-      <p className="text-lg font-bold text-ink">{title}</p>
-      {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
-      {name && <p className="text-sm text-muted">{name}</p>}
-    </div>
-  );
-}
-
 export function ViewToggle({
   view,
   onChange,

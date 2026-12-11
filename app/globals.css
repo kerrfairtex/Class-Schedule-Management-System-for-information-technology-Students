@@ -436,3 +436,21 @@
 .user-guide strong {
   @apply font-semibold text-ink;
 }
+
+/* ===== Paper =====
+   Timetables are wide: print them landscape, with even margins. Kept outside
+   any layer because @page is a top-level rule. */
+@page {
+  size: landscape;
+  margin: 12mm;
+}
+
+@media print {
+  /* The class list on paper: a ruled registrar form, black on white. */
+  .class-list th,
+  .class-list td {
+    border: 1px solid #000;
+    padding: 4px 6px;
+    color: #000;
+  }
+}

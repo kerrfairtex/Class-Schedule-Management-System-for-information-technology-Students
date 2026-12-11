@@ -171,3 +171,71 @@ export function addDays(date: string, n: number): string {
   const [y, m, d] = date.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
+
+/** Registrar-style day codes: M T W Th F S Su. */
+const DAY_CODES: Record<string, string> = {
+  monday: 'M',
+  tuesday: 'T',
+  wednesday: 'W',
+  thursday: 'Th',
+  friday: 'F',
+  saturday: 'S',
+  sunday: 'Su',
+};
+
+/** One time and room a part of a subject meets in, on one or more days ("MW"). */
+export interface ClassListMeeting {
+  time: string;
+  days: string;
+  room: string;
+}
+
+/** One row of the printed class list: a subject, with its lecture and lab meetings. */
+export interface ClassListRow {
+  key: string;
+  subjectCode: string;
+  description: string;
+  units: number | null;
+  sectionCode: string;
+  lecture: ClassListMeeting[];
+  lab: ClassListMeeting[];
+}
+
+/** Meetings with the same time and room become one line, their days joined. */
+function meetingsOf(entries: Schedule[]): ClassListMeeting[] {
+  const byTimeRoom = new Map<string, { time: string; room: string; days: string[] }>();
+  for (const e of sortByWeek(entries)) {
+    const time = formatRange(e.start_time ?? '', e.end_time ?? '');
+    const room = e.room_code ?? '';
+    const k = `${time}|${room}`;
+    const line = byTimeRoom.get(k) ?? { time, room, days: [] };
+    const day = e.day_of_week ?? '';
+    line.days.push(DAY_CODES[day] ?? day);
+    byTimeRoom.set(k, line);
+  }
+  return Array.from(byTimeRoom.values(), ({ time, room, days }) => ({ time, room, days: days.join('') }));
+}
+
+/**
+ * Class meetings → one row per subject (and section), in the registrar's
+ * format: code, description, units, then lecture and lab time, day and room.
+ */
+export function classListRows(entries: Schedule[]): ClassListRow[] {
+  const groups = new Map<string, Schedule[]>();
+  for (const e of entries) {
+    const k = `${e.section_id}:${e.subject_id}`;
+    groups.set(k, [...(groups.get(k) ?? []), e]);
+  }
+  return Array.from(groups, ([key, list]) => {
+    const first = list[0];
+    return {
+      key,
+      subjectCode: first.subject_code ?? '',
+      description: first.subject_name ?? '',
+      units: first.subject_units ?? null,
+      sectionCode: first.section_code ?? '',
+      lecture: meetingsOf(list.filter((e) => e.component !== 'LAB')),
+      lab: meetingsOf(list.filter((e) => e.component === 'LAB')),
+    };
+  }).sort((a, b) => a.subjectCode.localeCompare(b.subjectCode) || a.sectionCode.localeCompare(b.sectionCode));
+}
