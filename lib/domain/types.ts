@@ -157,6 +157,8 @@ export interface Schedule {
   year_level?: number;
   subject_code?: string;
   subject_name?: string;
+  /** The subject's total units (lecture + lab). */
+  subject_units?: number;
   faculty_name?: string;
   room_code?: string;
   room_name?: string;

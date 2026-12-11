@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { PortalLayout, PrintHeader, ViewToggle } from '@/components/PortalLayout';
+import { PortalLayout, ViewToggle } from '@/components/PortalLayout';
+import { PrintHeader } from '@/components/PrintHeader';
 import { TimeGrid } from '@/components/TimeGrid';
 import { WEEK_ORDER } from '@/lib/domain/constants';
 import { ScheduleList } from '@/components/ScheduleList';

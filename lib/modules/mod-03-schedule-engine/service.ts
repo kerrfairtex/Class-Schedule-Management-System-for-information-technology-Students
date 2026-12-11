@@ -34,7 +34,7 @@ async function requireEditable(scheduleId: number, verb: string): Promise<Schedu
 const SCHEDULE_SELECT = `
   SELECT s.*,
     sec.code AS section_code, sec.year_level,
-    sub.code AS subject_code, sub.name AS subject_name,
+    sub.code AS subject_code, sub.name AS subject_name, sub.credit_hours AS subject_units,
     f.first_name || ' ' || f.last_name AS faculty_name,
     r.code AS room_code, r.name AS room_name, r.room_type
   FROM schedules s

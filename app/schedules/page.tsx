@@ -4,6 +4,8 @@ import { PublicHeader } from '@/components/public/PublicHeader';
 import { PublicFooter } from '@/components/public/PublicFooter';
 import { SectionPicker } from '@/components/public/SectionPicker';
 import { PrintButton } from '@/components/public/PrintButton';
+import { ClassListTable } from '@/components/public/ClassListTable';
+import { PrintHeader } from '@/components/PrintHeader';
 import { WeeklyTimetable } from '@/components/public/WeeklyTimetable';
 import {
   getActiveAcademicYear,
@@ -12,8 +14,7 @@ import {
   getTimeSlots,
 } from '@/lib/modules/mod-02-master-list/service';
 import { getPublicSchedules } from '@/lib/modules/mod-03-schedule-engine/service';
-import { campusNow, formatRange, sortByWeek } from '@/lib/modules/mod-03-schedule-engine/public-timetable';
-import { DAY_LABELS } from '@/lib/domain/constants';
+import { campusNow } from '@/lib/modules/mod-03-schedule-engine/public-timetable';
 
 export const dynamic = 'force-dynamic';
 
@@ -70,10 +71,12 @@ export default async function SchedulesPage({ searchParams }: PageProps) {
     <div className="min-h-screen">
       <PublicHeader active="/schedules" />
       <main>
-        <PageHero
-          title="Class schedules"
-          lead={`${term ? `${term}. ` : ''}The published timetable for every section. No account needed.`}
-        />
+        <div className="print:hidden">
+          <PageHero
+            title="Class schedules"
+            lead={`${term ? `${term}. ` : ''}The published timetable for every section. No account needed.`}
+          />
+        </div>
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
 
           {entries.length === 0 ? (
@@ -121,7 +124,12 @@ export default async function SchedulesPage({ searchParams }: PageProps) {
               )}
 
               {view && (
-                <section aria-labelledby="timetable-heading" className="mt-8">
+                <section aria-labelledby="timetable-heading" className="mt-8 print:mt-0">
+                  <PrintHeader
+                    title={view.mode === 'section' ? 'Class schedule' : 'Teaching schedule'}
+                    subtitle={term}
+                    name={view.title}
+                  />
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 id="timetable-heading" className="text-2xl font-bold">{view.title}</h2>
@@ -147,38 +155,12 @@ export default async function SchedulesPage({ searchParams }: PageProps) {
                         mode={view.mode}
                         now={campusNow()}
                       />
-                      <h3 className="mb-2 mt-10 text-lg font-bold">Class list</h3>
-                      <div className="overflow-x-auto rounded-xl border border-line bg-surface shadow-card">
-                        <table className="data-table min-w-[560px]">
-                          <caption className="sr-only">Class list: {view.title}</caption>
-                          <thead>
-                            <tr>
-                              <th scope="col">Subject</th>
-                              <th scope="col">Part</th>
-                              <th scope="col">{view.mode === 'section' ? 'Instructor' : 'Section'}</th>
-                              <th scope="col">Day</th>
-                              <th scope="col">Time</th>
-                              <th scope="col">Room</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {sortByWeek(view.list).map((e) => (
-                              <tr key={e.id}>
-                                <td><strong>{e.subject_code}</strong> {e.subject_name}</td>
-                                <td>{e.component === 'LAB' ? 'Lab' : 'Lecture'}</td>
-                                <td>{view.mode === 'section' ? e.faculty_name : e.section_code}</td>
-                                <td>{DAY_LABELS[e.day_of_week ?? ''] ?? e.day_of_week}</td>
-                                <td className="whitespace-nowrap">{formatRange(e.start_time ?? '', e.end_time ?? '')}</td>
-                                <td>
-                                  <Link href={`/rooms?room=${encodeURIComponent(e.room_code ?? '')}`} className="link">
-                                    {e.room_code}
-                                  </Link>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
+                      <h3 className="mb-2 mt-10 text-lg font-bold print:mt-6">Class list</h3>
+                      <ClassListTable
+                        caption={`Class list: ${view.title}`}
+                        entries={view.list}
+                        showSection={view.mode === 'faculty'}
+                      />
                     </>
                   )}
                 </section>

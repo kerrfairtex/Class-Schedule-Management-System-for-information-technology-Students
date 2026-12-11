@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Printed schedules
+- **Changed:** the class list on /schedules follows the registrar's format: one row per
+  subject with code, description, units, then lecture and lab time, day (M T W Th F S Su)
+  and room side by side, and a total-units row. An instructor's list adds a Section column
+  and has no total.
+- **Added:** printed timetables open with a college and program letterhead, the term and
+  the section or instructor, and print in landscape with a ruled, black-on-white class list.
+  The faculty teaching schedule shares the same letterhead.
+
 ### Master list form
 - **Fixed:** lecture and lab hours on the subject form are checked in the browser with
   the same rule as the server (0 to 40, in steps of 0.5), so a bad value is highlighted
