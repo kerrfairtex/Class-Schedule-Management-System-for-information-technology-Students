@@ -17,6 +17,9 @@
 - **Added:** a "Print room schedule" button on each room's page (/rooms?room=…). The printout
   has the letterhead with the term and room, the room's weekly classes and its upcoming
   bookings, ready to post on the door.
+- **Added:** a "Print all sections" button on /sections. The printout is the letterhead and
+  one registrar-format class list per section, with its year level, adviser, home room and
+  total units. It always prints every section; the search only filters the list on screen.
 
 ### Master list form
 - **Fixed:** lecture and lab hours on the subject form are checked in the browser with

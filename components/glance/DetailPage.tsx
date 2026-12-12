@@ -1,15 +1,18 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { PageHero } from '@/components/public/PageHero';
 import { PublicHeader } from '@/components/public/PublicHeader';
 import { PublicFooter } from '@/components/public/PublicFooter';
+import { PrintButton } from '@/components/public/PrintButton';
 
 export type Item = { id: string | number; title: string; meta: string; tag?: string };
 
-export default function DetailPage({ title, subtitle, items, emptyText = 'Nothing here yet.', active }: {
+export default function DetailPage({ title, subtitle, items, emptyText = 'Nothing here yet.', active, print }: {
   title: string; subtitle: string; items: Item[]; emptyText?: string;
   /** Public nav entry to highlight, e.g. '/courses'. */
   active?: string;
+  /** What goes on paper instead of the searchable list, with the label of its print button. */
+  print?: { label: string; content: ReactNode };
 }) {
   const [q, setQ] = useState('');
 
@@ -22,8 +25,16 @@ export default function DetailPage({ title, subtitle, items, emptyText = 'Nothin
     <div className="min-h-screen">
       <PublicHeader active={active} />
       <main>
-        <PageHero width="max-w-4xl" eyebrow={`${items.length} listed`} title={title} lead={subtitle} />
-        <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
+        <div className={print ? 'print:hidden' : undefined}>
+          <PageHero width="max-w-4xl" eyebrow={`${items.length} listed`} title={title} lead={subtitle} />
+        </div>
+        {print && <div className="hidden print:block">{print.content}</div>}
+        <div className={`mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10 ${print ? 'print:hidden' : ''}`}>
+          {print && items.length > 0 && (
+            <div className="mb-4 flex justify-end">
+              <PrintButton label={print.label} />
+            </div>
+          )}
           <input
             value={q}
             onChange={e => setQ(e.target.value)}
