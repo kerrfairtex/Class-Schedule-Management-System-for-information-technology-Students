@@ -23,6 +23,9 @@
 - **Added:** a "Print courses" button on /courses. The printout is a prospectus: subjects
   grouped by year and semester in curriculum order, with lecture, lab and total units and a
   total per term, then any subject not yet in the curriculum.
+- **Added:** a "Print departments" button on /departments. The printout is a ruled table of
+  each department's code, name and number of faculty, with a total. It lists no faculty names,
+  like the page itself.
 
 ### Master list form
 - **Fixed:** lecture and lab hours on the subject form are checked in the browser with
