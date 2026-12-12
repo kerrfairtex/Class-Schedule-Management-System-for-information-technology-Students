@@ -3,7 +3,9 @@ import { PageHero } from '@/components/public/PageHero';
 import { PublicHeader } from '@/components/public/PublicHeader';
 import { PublicFooter } from '@/components/public/PublicFooter';
 import { WeeklyTimetable } from '@/components/public/WeeklyTimetable';
-import { getRooms, getTimeSlots } from '@/lib/modules/mod-02-master-list/service';
+import { PrintButton } from '@/components/public/PrintButton';
+import { PrintHeader } from '@/components/PrintHeader';
+import { getActiveAcademicYear, getActiveSemester, getRooms, getTimeSlots } from '@/lib/modules/mod-02-master-list/service';
 import { getPublicSchedules } from '@/lib/modules/mod-03-schedule-engine/service';
 import {
   campusNow,
@@ -34,7 +36,14 @@ const overlaps = (b: RoomBooking, start: string, end: string) => b.start_time < 
 export default async function RoomsPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const now = campusNow();
-  const [rooms, slots, entries] = await Promise.all([getRooms(), getTimeSlots(), getPublicSchedules()]);
+  const [rooms, slots, entries, semester, year] = await Promise.all([
+    getRooms(),
+    getTimeSlots(),
+    getPublicSchedules(),
+    getActiveSemester(),
+    getActiveAcademicYear(),
+  ]);
+  const term = [semester?.name, year?.label && `A.Y. ${year.label}`].filter(Boolean).join(', ');
   const rows = rowsOf(slots);
 
   // Search by calendar date (default today) so bookings count too.
@@ -66,12 +75,14 @@ export default async function RoomsPage({ searchParams }: PageProps) {
       <PublicHeader active="/rooms" />
       <main>
         {selected ? (
-          <PageHero
-            back={{ href: '/rooms', label: 'All rooms' }}
-            titleId="room-heading"
-            title={selected.code}
-            lead={`${selected.name}, ${selected.building_name}. Seats ${selected.capacity}.`}
-          />
+          <div className="print:hidden">
+            <PageHero
+              back={{ href: '/rooms', label: 'All rooms' }}
+              titleId="room-heading"
+              title={selected.code}
+              lead={`${selected.name}, ${selected.building_name}. Seats ${selected.capacity}.`}
+            />
+          </div>
         ) : (
           <PageHero
             title="Rooms"
@@ -83,7 +94,15 @@ export default async function RoomsPage({ searchParams }: PageProps) {
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
           {selected ? (
             <section aria-labelledby="room-heading">
-              <h2 className="mb-3 text-xl font-bold">Weekly classes</h2>
+              <PrintHeader
+                title="Room schedule"
+                subtitle={term}
+                name={`${selected.code}: ${selected.name}, ${selected.building_name}. Seats ${selected.capacity}.`}
+              />
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xl font-bold">Weekly classes</h2>
+                <PrintButton label="Print room schedule" />
+              </div>
               <WeeklyTimetable
                 caption={`Weekly schedule for room ${selected.code}`}
                 entries={entries.filter((e) => e.room_id === selected.id)}
@@ -92,7 +111,7 @@ export default async function RoomsPage({ searchParams }: PageProps) {
                 now={now}
               />
 
-              <h2 className="mb-3 mt-10 text-xl font-bold">Upcoming bookings</h2>
+              <h2 className="mb-3 mt-10 text-xl font-bold print:mt-6">Upcoming bookings</h2>
               {roomBookings.length === 0 ? (
                 <p className="card text-muted shadow-card">No exams or events booked in this room.</p>
               ) : (
@@ -194,7 +213,7 @@ export default async function RoomsPage({ searchParams }: PageProps) {
             </>
           )}
 
-          <p className="mt-10 max-w-prose text-sm text-muted">
+          <p className="mt-10 max-w-prose text-sm text-muted print:hidden">
             Availability comes from the published class schedule and the department&apos;s room bookings. Check with
             the department office before using a room for a long session.
           </p>
