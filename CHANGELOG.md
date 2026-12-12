@@ -20,6 +20,9 @@
 - **Added:** a "Print all sections" button on /sections. The printout is the letterhead and
   one registrar-format class list per section, with its year level, adviser, home room and
   total units. It always prints every section; the search only filters the list on screen.
+- **Added:** a "Print courses" button on /courses. The printout is a prospectus: subjects
+  grouped by year and semester in curriculum order, with lecture, lab and total units and a
+  total per term, then any subject not yet in the curriculum.
 
 ### Master list form
 - **Fixed:** lecture and lab hours on the subject form are checked in the browser with
