@@ -92,8 +92,9 @@ export function TimeGrid<T extends GridEntry>({
   const nowMin = now ? toMin(now.time) : -1;
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-line bg-surface" role="group" aria-label={caption}>
-      <div style={{ minWidth }}>
+    <div className="overflow-x-auto rounded-lg border border-line bg-surface print:overflow-visible" role="group" aria-label={caption}>
+      {/* On paper the grid shrinks to the page instead of being cut off. */}
+      <div style={{ minWidth }} className="print:!min-w-0">
         <div className="grid border-b border-line-strong bg-paper-2" style={{ gridTemplateColumns: `4.5rem repeat(${days.length}, 1fr)` }}>
           <div className="px-2 py-2 text-xs font-semibold text-ink-soft">Time</div>
           {days.map((d) => (

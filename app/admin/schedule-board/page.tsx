@@ -4,7 +4,10 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ScheduleBoard, STATUS_BADGE, useScheduleBoardData } from '@/components/ScheduleBoard';
 import { ClassForm } from '@/components/ClassForm';
+import { Printer } from 'lucide-react';
 import { PortalLayout } from '@/components/PortalLayout';
+import { PrintHeader } from '@/components/PrintHeader';
+import { ClassListTable } from '@/components/public/ClassListTable';
 import { scheduleApi, type LoadRow, type ScheduleOptions } from '@/lib/api/client';
 import { STATUS_LABEL } from '@/lib/domain/schedule-status';
 import type { Schedule, ScheduleStatus } from '@/lib/domain/types';
@@ -58,6 +61,9 @@ export default function ScheduleBoardPage() {
     return acc;
   }, {});
 
+  // The printed class list leaves out cancelled classes; the grid still shows them.
+  const printable = schedules.filter((s) => s.status !== 'CANCELLED');
+
   function notify(msg: string) {
     setMessage(msg);
     setError('');
@@ -103,12 +109,12 @@ export default function ScheduleBoardPage() {
 
   return (
     <PortalLayout role="admin" name="Administrator" links={navFor(ADMIN_NAV, '/admin/schedule-board')}>
-      <h1 className="page-title">Schedule board</h1>
-      <p className="page-lead">
+      <h1 className="page-title print:hidden">Schedule board</h1>
+      <p className="page-lead print:hidden">
         Build each set&apos;s week: lectures and labs of any length, on the days they meet. New classes start as drafts.
       </p>
 
-      <div aria-live="polite" className="mt-4 space-y-2">
+      <div aria-live="polite" className="mt-4 space-y-2 print:hidden">
         {message && <div className="notice-success">{message}</div>}
         {error && (
           <div role="alert" className="notice-error">
@@ -117,7 +123,7 @@ export default function ScheduleBoardPage() {
         )}
       </div>
 
-      <div className="mt-6 flex flex-wrap items-end gap-3">
+      <div className="mt-6 flex flex-wrap items-end gap-3 print:hidden">
         <button type="button" className="btn-primary" disabled={!options} onClick={() => setForm({ mode: 'add' })}>
           Add a class
         </button>
@@ -149,10 +155,19 @@ export default function ScheduleBoardPage() {
             </button>
           </>
         )}
+        <button
+          type="button"
+          className="btn-secondary flex items-center gap-2"
+          disabled={loading || schedules.length === 0}
+          onClick={() => window.print()}
+        >
+          <Printer className="h-4 w-4" aria-hidden="true" />
+          Print or save as PDF
+        </button>
       </div>
 
       {form && options && (
-        <div className="mt-6">
+        <div className="mt-6 print:hidden">
           <ClassForm
             key={form.mode === 'edit' ? form.entry.id : 'add'}
             options={options}
@@ -169,7 +184,7 @@ export default function ScheduleBoardPage() {
       )}
 
       {selectedSection && load.length > 0 && (
-        <section aria-labelledby="hours-heading" className="mt-6">
+        <section aria-labelledby="hours-heading" className="mt-6 print:hidden">
           <h2 id="hours-heading" className="text-lg font-bold">Hours check for {selectedSection.code}</h2>
           <div className="mt-2 overflow-x-auto rounded-lg border border-line bg-surface">
             <table className="data-table min-w-[520px]">
@@ -207,7 +222,7 @@ export default function ScheduleBoardPage() {
         </section>
       )}
 
-      <section aria-labelledby="workflow-heading" className="card mt-6">
+      <section aria-labelledby="workflow-heading" className="card mt-6 print:hidden">
         <h2 id="workflow-heading" className="mb-3 text-sm font-bold">
           Publishing {sectionFilter ? `(${selectedSection?.code ?? 'this set'})` : '(all sets)'}
         </h2>
@@ -233,7 +248,13 @@ export default function ScheduleBoardPage() {
         </div>
       </section>
 
-      <div className="mt-6">
+      <PrintHeader
+        title={selectedSection ? 'Class schedule' : 'Schedule board: all sets'}
+        subtitle="Working copy: includes drafts and classes not yet published"
+        name={selectedSection ? `Set ${selectedSection.code}. Adviser: ${selectedSection.adviser_name ?? 'not set'}` : undefined}
+      />
+
+      <div className="mt-6 print:mt-0">
         <ScheduleBoard
           schedules={schedules}
           timeSlots={timeSlots}
@@ -253,6 +274,13 @@ export default function ScheduleBoardPage() {
           onRefresh={refresh}
         />
       </div>
+
+      {printable.length > 0 && (
+        <section aria-labelledby="print-list-heading" className="mt-6 hidden print:block">
+          <h2 id="print-list-heading" className="mb-2 text-lg font-bold">Class list</h2>
+          <ClassListTable caption="Class list" entries={printable} showSection={!selectedSection} />
+        </section>
+      )}
     </PortalLayout>
   );
 }

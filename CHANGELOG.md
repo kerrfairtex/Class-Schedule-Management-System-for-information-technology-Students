@@ -10,6 +10,10 @@
 - **Added:** printed timetables open with a college and program letterhead, the term and
   the section or instructor, and print in landscape with a ruled, black-on-white class list.
   The faculty teaching schedule shares the same letterhead.
+- **Added:** a "Print or save as PDF" button on the admin schedule board. The printout has
+  the letterhead (marked as a working copy, since it includes drafts), the week grid and
+  the class list for the chosen set or all sets, without cancelled classes or admin controls.
+- **Fixed:** week grids shrink to fit the page when printed instead of being cut off.
 
 ### Master list form
 - **Fixed:** lecture and lab hours on the subject form are checked in the browser with

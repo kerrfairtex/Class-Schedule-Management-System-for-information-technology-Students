@@ -131,7 +131,7 @@ export function ScheduleBoard({
 
   return (
     <div>
-      <div aria-live="polite">
+      <div aria-live="polite" className="print:hidden">
         {message && <div className="notice-success mb-4">{message}</div>}
         {error && (
           <div role="alert" className="notice-error mb-4">
@@ -139,7 +139,7 @@ export function ScheduleBoard({
           </div>
         )}
       </div>
-      <p className="mb-3 text-sm text-muted">
+      <p className="mb-3 text-sm text-muted print:hidden">
         Drag a class to another day or time (it keeps its length), or select it to edit, change its status or delete
         it. Every change is checked for conflicts. Only published classes appear to students.
       </p>
@@ -191,7 +191,7 @@ export function ScheduleBoard({
       />
 
       {selected && (
-        <section aria-labelledby="selected-heading" className="card mt-4">
+        <section aria-labelledby="selected-heading" className="card mt-4 print:hidden">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 id="selected-heading" className="text-lg font-bold">
