@@ -2,6 +2,8 @@ import { getDb } from '@/lib/persistence/db';
 import { PageHero } from '@/components/public/PageHero';
 import { PublicHeader } from '@/components/public/PublicHeader';
 import { PublicFooter } from '@/components/public/PublicFooter';
+import { PrintButton } from '@/components/public/PrintButton';
+import { PrintHeader } from '@/components/PrintHeader';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,13 +31,47 @@ export default async function AcademicCalendarPage() {
     <div className="min-h-screen">
       <PublicHeader active="/academic-calendar" />
       <main>
-        <PageHero
-          width="max-w-4xl"
-          title="Academic calendar"
-          lead="Academic years and semesters. Only one semester is current at a time."
-        />
+        <div className="print:hidden">
+          <PageHero
+            width="max-w-4xl"
+            title="Academic calendar"
+            lead="Academic years and semesters. Only one semester is current at a time."
+          />
+        </div>
         <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
-          <div className="space-y-3">
+          {years.length > 0 && (
+            <>
+              <div className="mb-4 flex justify-end">
+                <PrintButton label="Print calendar" />
+              </div>
+              {/* On paper: the same facts as the list, as a ruled table. */}
+              <div className="hidden print:block">
+                <PrintHeader title="Academic calendar" subtitle="Academic years" />
+                <table className="data-table class-list">
+                  <caption className="sr-only">Academic years</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Academic year</th>
+                      <th scope="col">Start</th>
+                      <th scope="col">End</th>
+                      <th scope="col">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {years.map((y) => (
+                      <tr key={y.id}>
+                        <td className="font-bold">{y.label}</td>
+                        <td>{y.start_date ?? '–'}</td>
+                        <td>{y.end_date ?? '–'}</td>
+                        <td>{y.is_active === 1 ? 'Current' : 'Inactive'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+          <div className="space-y-3 print:hidden">
             {years.map((y) => (
               <article
                 key={y.id}
