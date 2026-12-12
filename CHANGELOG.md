@@ -26,6 +26,8 @@
 - **Added:** a "Print departments" button on /departments. The printout is a ruled table of
   each department's code, name and number of faculty, with a total. It lists no faculty names,
   like the page itself.
+- **Added:** a "Print calendar" button on /academic-calendar. The printout is a ruled table
+  of each academic year with its start and end dates and whether it is current.
 
 ### Master list form
 - **Fixed:** lecture and lab hours on the subject form are checked in the browser with
