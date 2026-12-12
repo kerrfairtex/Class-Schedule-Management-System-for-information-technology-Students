@@ -14,6 +14,9 @@
   the letterhead (marked as a working copy, since it includes drafts), the week grid and
   the class list for the chosen set or all sets, without cancelled classes or admin controls.
 - **Fixed:** week grids shrink to fit the page when printed instead of being cut off.
+- **Added:** a "Print room schedule" button on each room's page (/rooms?room=…). The printout
+  has the letterhead with the term and room, the room's weekly classes and its upcoming
+  bookings, ready to post on the door.
 
 ### Master list form
 - **Fixed:** lecture and lab hours on the subject form are checked in the browser with
