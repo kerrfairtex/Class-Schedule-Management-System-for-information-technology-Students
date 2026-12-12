@@ -7,7 +7,7 @@ export function AnnouncementList({ items, empty }: { items: Announcement[]; empt
   return (
     <ul className="mt-2 divide-y divide-line">
       {items.map((a) => (
-        <li key={a.id} className="py-4">
+        <li key={a.id} className="py-4 print:break-inside-avoid">
           <article>
             <h3 className="text-lg font-bold">
               {a.title}
