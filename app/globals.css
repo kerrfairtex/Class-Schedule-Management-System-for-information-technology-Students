@@ -445,6 +445,15 @@
   margin: 12mm;
 }
 
+/* Pages of running text (announcements) print portrait. Browsers without
+   named pages fall back to landscape. */
+@page portrait {
+  size: portrait;
+}
+.print-portrait {
+  page: portrait;
+}
+
 @media print {
   /* The class list on paper: a ruled registrar form, black on white. */
   .class-list th,

@@ -28,6 +28,9 @@
   like the page itself.
 - **Added:** a "Print calendar" button on /academic-calendar. The printout is a ruled table
   of each academic year with its start and end dates and whether it is current.
+- **Added:** a "Print announcements" button on /announcements. The printout is the current
+  notices under the letterhead, dated "As of" today, in portrait, with no notice split across
+  pages where it fits.
 
 ### Master list form
 - **Fixed:** lecture and lab hours on the subject form are checked in the browser with
