@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Master list
+- **Fixed:** on a phone the tab strip pushed Rooms and Users off-screen and made the page
+  scroll sideways. The strip now scrolls on its own.
+- **Fixed:** each tab shows "Loading…" while it loads and "Could not load … Try again" when
+  it fails, instead of "No records yet". Only an expired session goes to the login page, and
+  switching tabs quickly can no longer show one tab's rows under another's headings.
+- **Fixed:** screen readers hear which tab is selected and hear success and error messages;
+  the reset-password user picker has a label. Buttons read "Add subject", "Edit room" and so
+  on, in sentence case.
+- **Changed:** the Vitest config is now `vitest.config.mts`, which ends the "ESM syntax in a
+  file loaded as CommonJS" warning on every test run.
+
 ### Printed schedules
 - **Changed:** the class list on /schedules follows the registrar's format: one row per
   subject with code, description, units, then lecture and lab time, day (M T W Th F S Su)
