@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Sign-in
+- **Added:** faculty can sign in with the email on their faculty record as well as their
+  Employee ID; the login box already said "Email or ID" but only the ID worked. Failed
+  attempts with either count against the same account.
+- **Changed:** two faculty records can no longer share an email (case ignored). The
+  Faculty form says so under the Email field. Migration
+  `005_unique_faculty_email.sql` adds the matching database index; it refuses to run if
+  existing faculty already share an email and lists their Employee IDs.
+
 ### Master list
 - **Added:** a Login section on the Add faculty form. The admin can set the faculty
   member's password there (at least 8 characters); left blank, a temporary password is

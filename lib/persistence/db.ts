@@ -419,6 +419,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_schedules_faculty_slot
   ON schedules(semester_id, time_slot_id, faculty_id) WHERE status NOT IN ('CANCELLED', 'ARCHIVED');
 CREATE UNIQUE INDEX IF NOT EXISTS uq_schedules_section_slot
   ON schedules(semester_id, time_slot_id, section_id) WHERE status NOT IN ('CANCELLED', 'ARCHIVED');
+-- Faculty can sign in with their email, so no two faculty records may share
+-- one (case ignored). Blank emails are allowed. Mirrors migration 005.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_faculty_email
+  ON faculty(LOWER(email)) WHERE email IS NOT NULL AND email <> '';
 CREATE TABLE IF NOT EXISTS system_settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL,
@@ -653,6 +657,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_schedules_faculty_slot
   ON schedules(semester_id, time_slot_id, faculty_id) WHERE status NOT IN ('CANCELLED', 'ARCHIVED');
 CREATE UNIQUE INDEX IF NOT EXISTS uq_schedules_section_slot
   ON schedules(semester_id, time_slot_id, section_id) WHERE status NOT IN ('CANCELLED', 'ARCHIVED');
+-- Faculty can sign in with their email, so no two faculty records may share
+-- one (case ignored). Blank emails are allowed. Mirrors migration 005.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_faculty_email
+  ON faculty(LOWER(email)) WHERE email IS NOT NULL AND email <> '';
 CREATE TABLE IF NOT EXISTS system_settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL,

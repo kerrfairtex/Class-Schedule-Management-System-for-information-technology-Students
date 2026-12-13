@@ -169,7 +169,7 @@ export function LoginForm({
                     required
                     autoComplete="username"
                     className="input-field pl-10"
-                    placeholder="Employee ID or username"
+                    placeholder="Employee ID, email or username"
                     disabled={loading || success}
                     aria-describedby={error ? 'error-message' : undefined}
                     autoFocus

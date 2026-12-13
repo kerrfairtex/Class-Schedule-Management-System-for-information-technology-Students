@@ -94,6 +94,7 @@ import {
   toHours,
   formatFieldErrors,
   friendlyDbError,
+  ValidationError,
   type FieldErrors,
 } from '@/lib/modules/mod-02-master-list/validation';
 import z from 'zod';
@@ -873,6 +874,9 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
     }
   } catch (err) {
+    // A rule about one field (e.g. a faculty email already in use) is shown
+    // under that field.
+    if (err instanceof ValidationError) return fieldErrorResponse({ [err.field]: err.message });
     // Never leak raw SQL text to the UI.
     return NextResponse.json({ error: friendlyDbError(err) }, { status: 400 });
   }

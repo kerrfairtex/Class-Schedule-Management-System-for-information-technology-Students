@@ -105,6 +105,16 @@ flexible-times PR: the new code reads the columns it adds, so deploying first br
 the schedule pages. 004 is additive and copies every existing class's time from its
 period, so nothing moves. Back up first.
 
+## 5b. Faculty email sign-in (migration 005)
+
+Faculty can sign in with the email on their faculty record as well as their Employee
+ID. `db/migrations/005_unique_faculty_email.sql` adds a unique index on faculty email.
+It can run before or after the deploy: until it runs, the app still refuses a duplicate
+email on the Faculty form, and email sign-in only accepts an email that exactly one
+faculty login has. If it stops with a list of Employee IDs, those faculty share an
+email: give each a different one in **Master list → Faculty** and run it again. Back up
+first; `005_unique_faculty_email.down.sql` drops the index.
+
 ## 6. Local development
 
 See the README: keep `DATABASE_URL` empty and use `npm run seed` for a local SQLite

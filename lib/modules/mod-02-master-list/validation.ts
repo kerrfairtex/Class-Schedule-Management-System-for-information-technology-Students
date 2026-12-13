@@ -24,6 +24,9 @@ export class DomainError extends Error {
   }
 }
 
+/** Faculty sign in with their email, so it may be on one faculty record only. */
+export const FACULTY_EMAIL_TAKEN = 'That email is already used by another faculty member';
+
 export class ValidationError extends Error {
   readonly field: string;
   readonly details: Record<string, string>;
@@ -238,6 +241,7 @@ export function friendlyDbError(err: unknown): string {
     const constraint = m?.[1] ?? '';
     if (constraint.startsWith('students_student_id')) return 'That Student ID is already in use';
     if (constraint.startsWith('faculty_employee_id')) return 'That Employee ID is already in use';
+    if (constraint === 'uq_faculty_email') return FACULTY_EMAIL_TAKEN;
     if (constraint.startsWith('subjects_code')) return 'That Subject Code already exists';
     if (constraint.startsWith('sections_code')) return 'That Section Code already exists';
     if (constraint.startsWith('users_username')) return 'That Username already exists';
@@ -267,6 +271,10 @@ export function friendlyDbError(err: unknown): string {
   }
   if (code === '22001' || /value too long/i.test(raw)) {
     return 'One of the values is too long for its field';
+  }
+  // SQLite names the index in its message instead of raising code 23505.
+  if (/UNIQUE constraint failed: index 'uq_faculty_email'/.test(raw)) {
+    return FACULTY_EMAIL_TAKEN;
   }
   if (err instanceof ValidationError) return err.message;
   // Domain rules (e.g. "Maria Santos is assigned to 5 schedules...") are

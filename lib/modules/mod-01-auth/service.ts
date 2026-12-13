@@ -12,6 +12,25 @@ export function verifyPassword(password: string, hash: string): boolean {
   return bcrypt.compareSync(password, hash);
 }
 
+/**
+ * Turn what was typed in the login box into a username. Faculty may type the
+ * email on their faculty record instead of their Employee ID; it is matched
+ * case-insensitively and only when exactly one faculty login has it. Anything
+ * else (including an admin username that contains "@") is used as typed, so
+ * the rate limit and the password check always see one name per account.
+ */
+export async function resolveLoginUsername(typed: string): Promise<string> {
+  if (!typed.includes('@')) return typed;
+  const db = await getDb();
+  const rows = (await db
+    .prepare(
+      `SELECT u.username FROM users u JOIN faculty f ON f.id = u.faculty_id
+       WHERE u.role = 'faculty' AND LOWER(f.email) = LOWER(?) LIMIT 2`
+    )
+    .all(typed)) as { username: string }[];
+  return rows.length === 1 ? rows[0].username : typed;
+}
+
 export async function authenticate(username: string, password: string): Promise<User | null> {
   const db = await getDb();
   // Usernames are matched case-insensitively. The login route lowercases the

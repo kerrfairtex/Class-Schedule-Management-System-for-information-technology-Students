@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { authenticate, canSignIn, PORTAL_HOME, toSessionUser } from '@/lib/modules/mod-01-auth/service';
+import { authenticate, canSignIn, PORTAL_HOME, resolveLoginUsername, toSessionUser } from '@/lib/modules/mod-01-auth/service';
 import { setSession } from '@/lib/modules/mod-01-auth/session';
 import {
   checkLoginAllowed,
@@ -45,13 +45,22 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    username = parsed.data.username.trim().toLowerCase();
+    username = parsed.data.username.trim();
     password = parsed.data.password;
   } catch {
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   }
 
   const ip = getClientIP(request);
+
+  // A faculty email becomes that faculty member's username, so the rate limit
+  // counts one name per account however they sign in.
+  try {
+    username = (await resolveLoginUsername(username)).toLowerCase();
+  } catch (err) {
+    console.error('Login error:', err);
+    return NextResponse.json({ error: 'Login failed' }, { status: 500 });
+  }
 
   const gate = checkLoginAllowed(username, ip);
   if (!gate.allowed) {
