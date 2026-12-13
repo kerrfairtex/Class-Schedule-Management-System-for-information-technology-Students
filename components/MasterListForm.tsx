@@ -269,6 +269,8 @@ export function MasterListForm({
               <Field
                 name="password"
                 label="Password"
+                type="password"
+                autoComplete="new-password"
                 hint="At least 8 characters. Leave blank to generate a temporary password they must change at first sign-in."
                 error={fieldErrors.password}
               />
@@ -426,7 +428,14 @@ export function MasterListForm({
             <Field name="username" label="Username" required defaultValue={defaults.username} error={fieldErrors.username} />
           )}
           {mode === 'create' && (
-            <Field name="password" label="Password" hint="Leave blank to generate a temporary password." error={fieldErrors.password} />
+            <Field
+              name="password"
+              label="Password"
+              type="password"
+              autoComplete="new-password"
+              hint="Leave blank to generate a temporary password."
+              error={fieldErrors.password}
+            />
           )}
           {/* Faculty logins are made with their faculty record in the
               Faculty tab, so this form only adds admins and never changes
@@ -478,6 +487,7 @@ function Field({
   name,
   label,
   type = 'text',
+  autoComplete,
   required,
   placeholder,
   defaultValue,
@@ -490,6 +500,7 @@ function Field({
   name: string;
   label: string;
   type?: string;
+  autoComplete?: string;
   required?: boolean;
   placeholder?: string;
   defaultValue?: string;
@@ -507,6 +518,7 @@ function Field({
         id={id}
         name={name}
         type={type}
+        autoComplete={autoComplete}
         step={step}
         min={min}
         max={max}

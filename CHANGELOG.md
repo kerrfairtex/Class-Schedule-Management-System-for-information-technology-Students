@@ -13,6 +13,8 @@
   logins are created when a faculty member is added in the Faculty tab.
 - **Fixed:** on a phone the Add user password note ("Leave blank to generate a temporary
   password") was cut off inside the box. It now shows in full under the field.
+- **Fixed:** the password typed on the Add user and Add faculty forms is now masked, and
+  the browser no longer fills in the signed-in admin's own saved password there.
 - **Fixed:** creating a login, from the Users tab or by adding a faculty member, is now
   recorded in the audit log. Editing and deleting logins already were.
 - **Fixed:** on a phone the tab strip pushed Rooms and Users off-screen and made the page
