@@ -14,6 +14,7 @@ import {
 } from '@/lib/modules/mod-02-master-list/validation';
 import {
   masterListAction,
+  RECORD_NOUN,
   type MasterListTab,
 } from '@/lib/modules/mod-02-master-list/actions';
 
@@ -221,7 +222,7 @@ export function MasterListForm({
     >
       <div className="flex items-center justify-between sm:col-span-2">
         <h3 className="font-semibold">
-          {mode === 'edit' ? 'Edit' : 'Add'} {tabLabel(tab)}
+          {mode === 'edit' ? 'Edit' : 'Add'} {RECORD_NOUN[tab]}
         </h3>
         <button
           type="button"
@@ -442,18 +443,6 @@ export function MasterListForm({
       </button>
     </form>
   );
-}
-
-function tabLabel(tab: string) {
-  const labels: Record<string, string> = {
-    faculty: 'Faculty',
-    students: 'Student',
-    subjects: 'Subject',
-    sections: 'Section',
-    rooms: 'Room',
-    users: 'User',
-  };
-  return labels[tab] || tab;
 }
 
 function Field({

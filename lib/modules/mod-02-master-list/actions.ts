@@ -40,6 +40,19 @@ export const ACTION_SUFFIX = {
 export type ActionSuffix = (typeof ACTION_SUFFIX)[MasterListTab];
 
 /**
+ * What one record of each tab is called in the UI, in sentence case so it
+ * reads naturally after a verb: "Add subject", "Edit faculty".
+ */
+export const RECORD_NOUN = {
+  faculty: 'faculty',
+  students: 'student',
+  subjects: 'subject',
+  sections: 'section',
+  rooms: 'room',
+  users: 'user',
+} as const satisfies Record<MasterListTab, string>;
+
+/**
  * Every action the admin API accepts for a Master List resource, keyed by
  * tab. This list is the source of truth for `MasterListAction`, so adding an
  * action here without adding it to the API (or vice versa) is a type error.

@@ -7,6 +7,7 @@ import { ADMIN_NAV, navFor } from '@/lib/domain/navigation';
 import { PortalLayout } from '@/components/PortalLayout';
 import {
   masterListAction,
+  RECORD_NOUN,
   type MasterListTab,
 } from '@/lib/modules/mod-02-master-list/actions';
 
@@ -192,33 +193,38 @@ export default function MasterListPage() {
           </button>
         </div>
 
-        {message && (
-          <div className="mb-4 rounded-lg border border-seagrass/40 bg-seagrass-50 px-4 py-3 text-sm text-seagrass">
-            {message}
-            {backupFile && (
-              <a
-                href={`/api/admin/backups?file=${encodeURIComponent(backupFile)}`}
-                className="ml-2 font-medium underline underline-offset-2"
-                download={backupFile}
-              >
-                Download
-              </a>
-            )}
-          </div>
-        )}
-        {error && (
-          <div className="mb-4 rounded-lg border border-coral/40 bg-coral-50 px-4 py-3 text-sm text-coral">
-            {error}
-          </div>
-        )}
+        <div role="status">
+          {message && (
+            <div className="mb-4 rounded-lg border border-seagrass/40 bg-seagrass-50 px-4 py-3 text-sm text-seagrass">
+              {message}
+              {backupFile && (
+                <a
+                  href={`/api/admin/backups?file=${encodeURIComponent(backupFile)}`}
+                  className="ml-2 font-medium underline underline-offset-2"
+                  download={backupFile}
+                >
+                  Download
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+        <div role="alert">
+          {error && (
+            <div className="mb-4 rounded-lg border border-coral/40 bg-coral-50 px-4 py-3 text-sm text-coral">
+              {error}
+            </div>
+          )}
+        </div>
 
         {/* Six tabs are wider than a phone: the strip scrolls on its own
             instead of widening the whole page. */}
-        <div className="mb-6 flex gap-2 overflow-x-auto border-b border-line">
+        <div role="group" aria-label="Record type" className="mb-6 flex gap-2 overflow-x-auto border-b border-line">
           {tabs.map((t) => (
             <button
               key={t.key}
               onClick={() => setTab(t.key)}
+              aria-pressed={tab === t.key}
               className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${
                 tab === t.key
                   ? 'border-b-2 border-lagoon text-lagoon'
@@ -266,7 +272,7 @@ export default function MasterListPage() {
 
         {meta && !showForm && (
           <button onClick={startCreate} className="btn-primary mb-4">
-            Add {tabLabel(tab)}
+            Add {RECORD_NOUN[tab]}
           </button>
         )}
 
@@ -328,6 +334,9 @@ export default function MasterListPage() {
           <div className="mt-4">
             <h3 className="text-sm font-medium mb-2 text-ink-soft">Reset password</h3>
             <div className="flex gap-2">
+              <label htmlFor="reset-username" className="sr-only">
+                User whose password to reset
+              </label>
               <select id="reset-username" className="input-field">
                 <option value="">Select user...</option>
                 {rows.map((row, i) => (
@@ -340,29 +349,19 @@ export default function MasterListPage() {
                 Reset password
               </button>
             </div>
-            {resetMessage && (
-              <div className="mt-2 rounded-lg border border-seagrass/40 bg-seagrass-50 px-4 py-3 text-sm text-seagrass">
-                {resetMessage}
-              </div>
-            )}
+            <div role="status">
+              {resetMessage && (
+                <div className="mt-2 rounded-lg border border-seagrass/40 bg-seagrass-50 px-4 py-3 text-sm text-seagrass">
+                  {resetMessage}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
         <p className="mt-2 text-xs text-muted">{rawData.length} record(s)</p>
     </PortalLayout>
   );
-}
-
-function tabLabel(tab: string) {
-  const labels: Record<string, string> = {
-    faculty: 'Faculty',
-    students: 'Student',
-    subjects: 'Subject',
-    sections: 'Section',
-    rooms: 'Room',
-    users: 'User',
-  };
-  return labels[tab] || tab;
 }
 
 function getColumns(tab: Tab): string[] {
