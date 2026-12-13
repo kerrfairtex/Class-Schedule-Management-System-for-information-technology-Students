@@ -397,7 +397,18 @@ export function MasterListForm({
 
       {tab === 'users' && (
         <>
-          <Field name="username" label="Username" required defaultValue={defaults.username} error={fieldErrors.username} />
+          {mode === 'edit' ? (
+            // The username is the login name and is not changed after the
+            // account is created; the update only saves the account status.
+            <div>
+              <input type="hidden" name="username" value={defaults.username} />
+              <p className="label-field">Username</p>
+              <p className="py-2 text-sm text-ink">{defaults.username}</p>
+              <p className="text-xs text-muted">The username cannot be changed.</p>
+            </div>
+          ) : (
+            <Field name="username" label="Username" required defaultValue={defaults.username} error={fieldErrors.username} />
+          )}
           {mode === 'create' && (
             <Field name="password" label="Password" placeholder="Leave blank to generate a temporary password" error={fieldErrors.password} />
           )}
