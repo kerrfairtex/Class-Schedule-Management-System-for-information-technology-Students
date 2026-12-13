@@ -15,6 +15,10 @@
 - **Fixed:** adding a faculty member and their login is now one step. If the login cannot
   be created (for example, the username is taken), the faculty member is not saved either,
   so trying again no longer fails with "That Employee ID is already in use".
+- **Fixed:** on the production database, deleting a faculty member or student who could not
+  be deleted (for example, a faculty member still on a schedule) still removed their login,
+  and for faculty their subjects and availability. A refused delete now changes nothing.
+  Editing a faculty member's details and subjects is also all-or-nothing now.
 - **Fixed:** on a phone the tab strip pushed Rooms and Users off-screen and made the page
   scroll sideways. The strip now scrolls on its own.
 - **Fixed:** each tab shows "Loading…" while it loads and "Could not load … Try again" when

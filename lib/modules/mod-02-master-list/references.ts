@@ -158,9 +158,10 @@ async function referencingColumns(
  */
 export async function countReferences(
   entity: ReferencedEntity,
-  id: number
+  id: number,
+  database?: any
 ): Promise<ReferenceSite[]> {
-  const db = await getDb();
+  const db = database ?? (await getDb());
   const fks = await referencingColumns(entity);
   const sites: ReferenceSite[] = [];
 
@@ -217,13 +218,15 @@ export function formatBlockers(
 /**
  * Build the "why you cannot delete this" message.
  *
- * Returns null when nothing blocks the delete.
+ * Returns null when nothing blocks the delete. Pass `database` (a
+ * withTransaction connection) to count inside that transaction.
  */
 export async function describeBlockers(
   entity: ReferencedEntity,
   id: number,
-  displayName: string
+  displayName: string,
+  database?: any
 ): Promise<string | null> {
-  const sites = await countReferences(entity, id);
+  const sites = await countReferences(entity, id, database);
   return formatBlockers(entity, sites, displayName);
 }
