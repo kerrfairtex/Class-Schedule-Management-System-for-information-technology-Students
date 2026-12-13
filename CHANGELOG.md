@@ -8,6 +8,8 @@
   whether it is active and must change its password; the username and role are shown but
   fixed (the username field used to accept edits that were never saved). Faculty
   logins are created when a faculty member is added in the Faculty tab.
+- **Fixed:** on a phone the Add user password note ("Leave blank to generate a temporary
+  password") was cut off inside the box. It now shows in full under the field.
 - **Fixed:** on a phone the tab strip pushed Rooms and Users off-screen and made the page
   scroll sideways. The strip now scrolls on its own.
 - **Fixed:** each tab shows "Loading…" while it loads and "Could not load … Try again" when

@@ -410,7 +410,7 @@ export function MasterListForm({
             <Field name="username" label="Username" required defaultValue={defaults.username} error={fieldErrors.username} />
           )}
           {mode === 'create' && (
-            <Field name="password" label="Password" placeholder="Leave blank to generate a temporary password" error={fieldErrors.password} />
+            <Field name="password" label="Password" hint="Leave blank to generate a temporary password." error={fieldErrors.password} />
           )}
           {/* Faculty logins are made with their faculty record in the
               Faculty tab, so this form only adds admins and never changes
