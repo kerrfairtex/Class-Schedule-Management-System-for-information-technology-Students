@@ -258,6 +258,24 @@ export function MasterListForm({
             defaultValue={defaults.subject_id}
             error={fieldErrors.subjectIds}
           />
+          {/* Adding a faculty member also creates their login; this is the
+              only place a faculty login is made. */}
+          {mode === 'create' && (
+            <fieldset className="grid gap-4 border-t border-line pt-4 sm:col-span-2 sm:grid-cols-2">
+              <legend className="label-field float-left w-full">Login</legend>
+              <p className="text-sm text-muted sm:col-span-2">
+                They sign in to the faculty portal with their Employee ID as the username.
+              </p>
+              <Field
+                name="password"
+                label="Password"
+                type="password"
+                autoComplete="new-password"
+                hint="At least 8 characters. Leave blank to generate a temporary password they must change at first sign-in."
+                error={fieldErrors.password}
+              />
+            </fieldset>
+          )}
         </>
       )}
 
@@ -397,22 +415,42 @@ export function MasterListForm({
 
       {tab === 'users' && (
         <>
-          <Field name="username" label="Username" required defaultValue={defaults.username} error={fieldErrors.username} />
-          {mode === 'create' && (
-            <Field name="password" label="Password" placeholder="Leave blank to generate a temporary password" error={fieldErrors.password} />
+          {mode === 'edit' ? (
+            // The username is the login name and is not changed after the
+            // account is created; the update only saves the account status.
+            <div>
+              <input type="hidden" name="username" value={defaults.username} />
+              <p className="label-field">Username</p>
+              <p className="py-2 text-sm text-ink">{defaults.username}</p>
+              <p className="text-xs text-muted">The username cannot be changed.</p>
+            </div>
+          ) : (
+            <Field name="username" label="Username" required defaultValue={defaults.username} error={fieldErrors.username} />
           )}
-          <Select
-            name="role"
-            label="Role"
-            options={[]}
-            stringOptions={[
-              { value: 'admin', label: 'Admin' },
-              { value: 'faculty', label: 'Faculty' },
-            ]}
-            required
-            defaultValue={defaults.role ?? 'faculty'}
-            error={fieldErrors.role}
-          />
+          {mode === 'create' && (
+            <Field
+              name="password"
+              label="Password"
+              type="password"
+              autoComplete="new-password"
+              hint="Leave blank to generate a temporary password."
+              error={fieldErrors.password}
+            />
+          )}
+          {/* Faculty logins are made with their faculty record in the
+              Faculty tab, so this form only adds admins and never changes
+              an account's role. */}
+          <input type="hidden" name="role" value={mode === 'edit' ? defaults.role : 'admin'} />
+          <div>
+            <p className="label-field">Role</p>
+            <p className="py-2 text-sm text-ink">{mode === 'edit' && defaults.role === 'faculty' ? 'Faculty' : 'Admin'}</p>
+            <p className="text-xs text-muted">
+              {mode === 'edit'
+                ? 'The role cannot be changed.'
+                : 'Faculty logins are created when you add a faculty member in the Faculty tab.'}
+            </p>
+            {fieldErrors.role && <p className="mt-1 text-xs text-coral">{fieldErrors.role}</p>}
+          </div>
           <Select
             name="is_active"
             label="Active"
@@ -449,6 +487,7 @@ function Field({
   name,
   label,
   type = 'text',
+  autoComplete,
   required,
   placeholder,
   defaultValue,
@@ -461,6 +500,7 @@ function Field({
   name: string;
   label: string;
   type?: string;
+  autoComplete?: string;
   required?: boolean;
   placeholder?: string;
   defaultValue?: string;
@@ -478,6 +518,7 @@ function Field({
         id={id}
         name={name}
         type={type}
+        autoComplete={autoComplete}
         step={step}
         min={min}
         max={max}

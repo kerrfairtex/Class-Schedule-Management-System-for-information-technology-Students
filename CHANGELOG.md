@@ -3,6 +3,20 @@
 ## Unreleased
 
 ### Master list
+- **Added:** a Login section on the Add faculty form. The admin can set the faculty
+  member's password there (at least 8 characters); left blank, a temporary password is
+  generated and shown once. Faculty sign in with their Employee ID as the username.
+- **Fixed:** editing a faculty login in the Users tab no longer unlinks it from its faculty
+  record. The Users tab now only adds admin accounts, and editing an account changes only
+  whether it is active and must change its password; the username and role are shown but
+  fixed (the username field used to accept edits that were never saved). Faculty
+  logins are created when a faculty member is added in the Faculty tab.
+- **Fixed:** on a phone the Add user password note ("Leave blank to generate a temporary
+  password") was cut off inside the box. It now shows in full under the field.
+- **Fixed:** the password typed on the Add user and Add faculty forms is now masked, and
+  the browser no longer fills in the signed-in admin's own saved password there.
+- **Fixed:** creating a login, from the Users tab or by adding a faculty member, is now
+  recorded in the audit log. Editing and deleting logins already were.
 - **Fixed:** on a phone the tab strip pushed Rooms and Users off-screen and made the page
   scroll sideways. The strip now scrolls on its own.
 - **Fixed:** each tab shows "Loading…" while it loads and "Could not load … Try again" when
