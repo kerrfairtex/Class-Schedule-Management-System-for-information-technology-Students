@@ -57,6 +57,20 @@ describe('master list create, with a stale session user id', () => {
     expect(logins).toEqual([{ username: 'audited.admin' }, { username: 'fac-aud' }]);
   });
 
+  it('leaves no faculty row behind when its login cannot be created, so a retry works', async () => {
+    db.prepare("INSERT INTO users (username, password_hash, role) VALUES ('fac-dup', 'x', 'admin')").run();
+    const faculty = { employee_id: 'FAC-DUP', first_name: 'Dup', last_name: 'Faculty', department_id: f.departmentId };
+    const failed = await post({ action: 'create-faculty', data: faculty, subjectIds: [f.subjectId] });
+    expect(failed.status).toBe(400);
+    expect(db.prepare("SELECT id FROM faculty WHERE employee_id = 'FAC-DUP'").get()).toBeUndefined();
+    expect(db.prepare("SELECT id FROM audit_logs WHERE entity_type = 'faculty'").get()).toBeUndefined();
+
+    db.prepare("DELETE FROM users WHERE username = 'fac-dup'").run();
+    const retry = await post({ action: 'create-faculty', data: faculty, subjectIds: [f.subjectId] });
+    expect(retry).toMatchObject({ status: 200, json: { success: true } });
+    expect(db.prepare("SELECT faculty_id FROM users WHERE username = 'fac-dup'").get()).toEqual({ faculty_id: retry.json.id });
+  });
+
   it('refuses a faculty login here, since the Faculty tab creates it linked to its record', async () => {
     const res = await post({ action: 'create-user', data: { username: 'loose.faculty', role: 'faculty', is_active: 1, must_change_password: 0 } });
     expect(res.status).toBe(400);

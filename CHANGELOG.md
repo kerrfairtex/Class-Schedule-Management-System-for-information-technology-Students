@@ -12,6 +12,9 @@
   password") was cut off inside the box. It now shows in full under the field.
 - **Fixed:** creating a login, from the Users tab or by adding a faculty member, is now
   recorded in the audit log. Editing and deleting logins already were.
+- **Fixed:** adding a faculty member and their login is now one step. If the login cannot
+  be created (for example, the username is taken), the faculty member is not saved either,
+  so trying again no longer fails with "That Employee ID is already in use".
 - **Fixed:** on a phone the tab strip pushed Rooms and Users off-screen and made the page
   scroll sideways. The strip now scrolls on its own.
 - **Fixed:** each tab shows "Loading…" while it loads and "Could not load … Try again" when

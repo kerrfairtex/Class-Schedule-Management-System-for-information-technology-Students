@@ -34,16 +34,22 @@ export async function getUserById(id: number): Promise<User | null> {
   return (await row) || null;
 }
 
-/** Insert a login and return its id (null if the adapter cannot report it). */
-export async function createUser(data: {
-  username: string;
-  password: string;
-  role: RoleName;
-  faculty_id?: number;
-  student_id?: number;
-  must_change_password?: number;
-}): Promise<number | null> {
-  const db = await getDb();
+/**
+ * Insert a login and return its id (null if the adapter cannot report it).
+ * Pass `database` (a withTransaction connection) to run inside that transaction.
+ */
+export async function createUser(
+  data: {
+    username: string;
+    password: string;
+    role: RoleName;
+    faculty_id?: number;
+    student_id?: number;
+    must_change_password?: number;
+  },
+  database?: any
+): Promise<number | null> {
+  const db = database ?? (await getDb());
   const result = await db.prepare(
     `INSERT INTO users (username, password_hash, role, faculty_id, student_id, must_change_password)
      VALUES (?, ?, ?, ?, ?, ?)`
