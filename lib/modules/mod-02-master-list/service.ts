@@ -17,7 +17,7 @@ import type {
 import { DAYS, TIME_SLOTS } from '@/lib/domain/constants';
 import { logAudit } from '@/lib/modules/mod-08-database-service/audit';
 import { describeBlockers } from '@/lib/modules/mod-02-master-list/references';
-import { DomainError } from '@/lib/modules/mod-02-master-list/validation';
+import { DomainError, FACULTY_EMAIL_TAKEN, ValidationError } from '@/lib/modules/mod-02-master-list/validation';
 
 // Departments & Programs
 export async function getDepartments(): Promise<Department[]> {
@@ -369,6 +369,20 @@ export async function getFaculty(): Promise<Faculty[]> {
     .all() as Faculty[];
 }
 
+/**
+ * Faculty sign in with their email as well as their Employee ID, so an email
+ * may belong to one faculty record only (case ignored). The uq_faculty_email
+ * index enforces this too; checking first puts the message on the Email field.
+ */
+async function assertFacultyEmailFree(email: string | null | undefined, exceptId?: number) {
+  if (!email) return;
+  const db = await getDb();
+  const taken = await db
+    .prepare('SELECT id FROM faculty WHERE LOWER(email) = LOWER(?) AND id <> ? LIMIT 1')
+    .get(email, exceptId ?? 0);
+  if (taken) throw new ValidationError('email', FACULTY_EMAIL_TAKEN);
+}
+
 export async function createFaculty(
   data: Omit<Faculty, 'id'>,
   subjectIds: number[],
@@ -376,6 +390,7 @@ export async function createFaculty(
 ) {
   const db = await getDb();
   return withTransaction(async () => {
+    await assertFacultyEmailFree(data.email);
     const result = await db
       .prepare(
         `INSERT INTO faculty (employee_id, first_name, last_name, email, phone, department_id)
@@ -412,6 +427,7 @@ export async function updateFaculty(
 ) {
   const db = await getDb();
   return withTransaction(async () => {
+    await assertFacultyEmailFree(data.email, id);
     await db
       .prepare(
         `UPDATE faculty SET employee_id = ?, first_name = ?, last_name = ?, email = ?, phone = ?, department_id = ?

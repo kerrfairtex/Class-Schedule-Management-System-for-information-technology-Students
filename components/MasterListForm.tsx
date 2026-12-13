@@ -241,7 +241,14 @@ export function MasterListForm({
           <Field name="employee_id" label="Employee ID" required defaultValue={defaults.employee_id} error={fieldErrors.employee_id} />
           <Field name="first_name" label="First Name" required defaultValue={defaults.first_name} error={fieldErrors.first_name} />
           <Field name="last_name" label="Last Name" required defaultValue={defaults.last_name} error={fieldErrors.last_name} />
-          <Field name="email" label="Email" type="email" defaultValue={defaults.email} error={fieldErrors.email} />
+          <Field
+            name="email"
+            label="Email"
+            type="email"
+            hint="They can sign in with this email or their Employee ID. Each faculty member needs a different email."
+            defaultValue={defaults.email}
+            error={fieldErrors.email}
+          />
           <Field name="phone" label="Phone" defaultValue={defaults.phone} error={fieldErrors.phone} />
           <Select
             name="department_id"
@@ -264,7 +271,7 @@ export function MasterListForm({
             <fieldset className="grid gap-4 border-t border-line pt-4 sm:col-span-2 sm:grid-cols-2">
               <legend className="label-field float-left w-full">Login</legend>
               <p className="text-sm text-muted sm:col-span-2">
-                They sign in to the faculty portal with their Employee ID as the username.
+                They sign in to the faculty portal with their Employee ID (the username) or the email above.
               </p>
               <Field
                 name="password"

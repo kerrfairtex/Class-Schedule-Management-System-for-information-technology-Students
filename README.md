@@ -139,6 +139,7 @@ idempotent and paired with a `.down.sql` rollback, run by hand:
 | `002_schedule_publish_workflow.sql` | Adds the schedule workflow columns the app relies on, plus unique indexes that stop double-booked rooms, faculty and sections. Refuses to run, changing nothing, if existing rows already clash. |
 | `003_bookings_announcements_evidence.sql` | `room_bookings` and `announcements` (with row level security), plus repo definitions of the evidence tables that already exist in production. **Run before deploying the code that uses them**; until then those pages show a notice or nothing. |
 | `004_flexible_class_times.sql` | Classes with their own day/start/end and a LEC/LAB part (existing classes back-filled from their period), subject lecture/lab units and hours, room types, section adviser and home room. **Required before deploying the flexible-times release**: the app reads these columns. Down file keeps the columns. |
+| `005_unique_faculty_email.sql` | No two faculty records may share an email (case ignored; blank emails allowed), since faculty can sign in with it. Refuses to run, changing nothing, if two already share one, and lists their Employee IDs. Optional for the deploy: the app already refuses duplicates on the Faculty form. |
 
 Fresh local databases get their schema from `initSchema()` in `lib/persistence/db.ts`
 (via `npm run seed`). Keep it in step with the migrations.
