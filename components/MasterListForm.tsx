@@ -258,6 +258,22 @@ export function MasterListForm({
             defaultValue={defaults.subject_id}
             error={fieldErrors.subjectIds}
           />
+          {/* Adding a faculty member also creates their login; this is the
+              only place a faculty login is made. */}
+          {mode === 'create' && (
+            <fieldset className="grid gap-4 border-t border-line pt-4 sm:col-span-2 sm:grid-cols-2">
+              <legend className="label-field float-left w-full">Login</legend>
+              <p className="text-sm text-muted sm:col-span-2">
+                They sign in to the faculty portal with their Employee ID as the username.
+              </p>
+              <Field
+                name="password"
+                label="Password"
+                hint="At least 8 characters. Leave blank to generate a temporary password they must change at first sign-in."
+                error={fieldErrors.password}
+              />
+            </fieldset>
+          )}
         </>
       )}
 

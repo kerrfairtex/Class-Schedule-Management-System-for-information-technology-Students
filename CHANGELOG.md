@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Master list
+- **Added:** a Login section on the Add faculty form. The admin can set the faculty
+  member's password there (at least 8 characters); left blank, a temporary password is
+  generated and shown once. Faculty sign in with their Employee ID as the username.
 - **Fixed:** editing a faculty login in the Users tab no longer unlinks it from its faculty
   record. The Users tab now only adds admin accounts, and editing an account changes only
   whether it is active and must change its password; the username and role are shown but

@@ -9,6 +9,7 @@ vi.mock('@/lib/modules/mod-01-auth/session', () => ({
 
 import { createTestDb, destroyTestDb, type TestFixtures } from '@/lib/persistence/test-db';
 import { POST } from '@/app/api/admin/route';
+import { verifyPassword } from '@/lib/modules/mod-01-auth/service';
 
 let db: Database.Database;
 let f: TestFixtures;
@@ -55,6 +56,27 @@ describe('master list create, with a stale session user id', () => {
       )
       .all();
     expect(logins).toEqual([{ username: 'audited.admin' }, { username: 'fac-aud' }]);
+  });
+
+  it('gives a new faculty member the login password typed in the Faculty form', async () => {
+    const faculty = { employee_id: 'FAC-PW', first_name: 'Pass', last_name: 'Word', department_id: f.departmentId };
+    const res = await post({ action: 'create-faculty', data: faculty, subjectIds: [], password: 'Faculty-pass-1' });
+    expect(res).toMatchObject({ status: 200, json: { success: true } });
+    expect(res.json.temporaryPassword).toBeUndefined();
+    const login = db.prepare("SELECT password_hash, must_change_password FROM users WHERE username = 'fac-pw'").get() as {
+      password_hash: string;
+      must_change_password: number;
+    };
+    expect(verifyPassword('Faculty-pass-1', login.password_hash)).toBe(true);
+    expect(login.must_change_password).toBe(0);
+  });
+
+  it('refuses a faculty password under 8 characters and saves nothing', async () => {
+    const faculty = { employee_id: 'FAC-SHORT', first_name: 'Short', last_name: 'Pass', department_id: f.departmentId };
+    const res = await post({ action: 'create-faculty', data: faculty, subjectIds: [], password: 'short' });
+    expect(res.status).toBe(400);
+    expect(res.json.fields.password).toMatch(/at least 8/);
+    expect(db.prepare("SELECT id FROM faculty WHERE employee_id = 'FAC-SHORT'").get()).toBeUndefined();
   });
 
   it('refuses a faculty login here, since the Faculty tab creates it linked to its record', async () => {
