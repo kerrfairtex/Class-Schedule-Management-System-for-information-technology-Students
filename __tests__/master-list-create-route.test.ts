@@ -40,4 +40,51 @@ describe('master list create, with a stale session user id', () => {
     expect(bad.status).toBe(400);
     expect(bad.json.fields.role).toBeDefined();
   });
+
+  it('records each new login in the audit log', async () => {
+    await post({ action: 'create-user', data: { username: 'audited.admin', role: 'admin', is_active: 1, must_change_password: 0 } });
+    await post({
+      action: 'create-faculty',
+      data: { employee_id: 'FAC-AUD', first_name: 'Audit', last_name: 'Faculty', department_id: f.departmentId },
+      subjectIds: [],
+    });
+    const logins = db
+      .prepare(
+        `SELECT u.username FROM audit_logs a JOIN users u ON u.id = a.entity_id
+         WHERE a.action = 'CREATE' AND a.entity_type = 'user' ORDER BY u.username`
+      )
+      .all();
+    expect(logins).toEqual([{ username: 'audited.admin' }, { username: 'fac-aud' }]);
+  });
+
+  it('leaves no faculty row behind when its login cannot be created, so a retry works', async () => {
+    db.prepare("INSERT INTO users (username, password_hash, role) VALUES ('fac-dup', 'x', 'admin')").run();
+    const faculty = { employee_id: 'FAC-DUP', first_name: 'Dup', last_name: 'Faculty', department_id: f.departmentId };
+    const failed = await post({ action: 'create-faculty', data: faculty, subjectIds: [f.subjectId] });
+    expect(failed.status).toBe(400);
+    expect(db.prepare("SELECT id FROM faculty WHERE employee_id = 'FAC-DUP'").get()).toBeUndefined();
+    expect(db.prepare("SELECT id FROM audit_logs WHERE entity_type = 'faculty'").get()).toBeUndefined();
+
+    db.prepare("DELETE FROM users WHERE username = 'fac-dup'").run();
+    const retry = await post({ action: 'create-faculty', data: faculty, subjectIds: [f.subjectId] });
+    expect(retry).toMatchObject({ status: 200, json: { success: true } });
+    expect(db.prepare("SELECT faculty_id FROM users WHERE username = 'fac-dup'").get()).toEqual({ faculty_id: retry.json.id });
+  });
+
+  it('refuses a faculty login here, since the Faculty tab creates it linked to its record', async () => {
+    const res = await post({ action: 'create-user', data: { username: 'loose.faculty', role: 'faculty', is_active: 1, must_change_password: 0 } });
+    expect(res.status).toBe(400);
+    expect(res.json.fields.role).toMatch(/Faculty tab/);
+    expect(db.prepare("SELECT id FROM users WHERE username = 'loose.faculty'").get()).toBeUndefined();
+  });
+
+  it('edits a faculty login without unlinking it or changing its role', async () => {
+    db.prepare("INSERT INTO users (username, password_hash, role, faculty_id) VALUES ('fac-x', 'x', 'faculty', ?)").run(f.facultyId);
+    const { id } = db.prepare("SELECT id FROM users WHERE username = 'fac-x'").get() as { id: number };
+    // What the Users tab form sends: no faculty_id field.
+    const res = await post({ action: 'update-user', id, data: { username: 'fac-x', role: 'admin', is_active: 0, must_change_password: 1 } });
+    expect(res).toMatchObject({ status: 200, json: { success: true } });
+    expect(db.prepare('SELECT role, faculty_id, is_active, must_change_password FROM users WHERE id = ?').get(id))
+      .toEqual({ role: 'faculty', faculty_id: f.facultyId, is_active: 0, must_change_password: 1 });
+  });
 });

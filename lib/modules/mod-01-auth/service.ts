@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import { getDb } from '@/lib/persistence/db';
+import { getDb, toInsertId } from '@/lib/persistence/db';
 import type { RoleName, SessionUser, User } from '@/lib/domain/types';
 
 const SALT_ROUNDS = 10;
@@ -34,16 +34,23 @@ export async function getUserById(id: number): Promise<User | null> {
   return (await row) || null;
 }
 
-export async function createUser(data: {
-  username: string;
-  password: string;
-  role: RoleName;
-  faculty_id?: number;
-  student_id?: number;
-  must_change_password?: number;
-}) {
-  const db = await getDb();
-  await db.prepare(
+/**
+ * Insert a login and return its id (null if the adapter cannot report it).
+ * Pass `database` (a withTransaction connection) to run inside that transaction.
+ */
+export async function createUser(
+  data: {
+    username: string;
+    password: string;
+    role: RoleName;
+    faculty_id?: number;
+    student_id?: number;
+    must_change_password?: number;
+  },
+  database?: any
+): Promise<number | null> {
+  const db = database ?? (await getDb());
+  const result = await db.prepare(
     `INSERT INTO users (username, password_hash, role, faculty_id, student_id, must_change_password)
      VALUES (?, ?, ?, ?, ?, ?)`
   ).run(
@@ -54,6 +61,7 @@ export async function createUser(data: {
     data.student_id ?? null,
     data.must_change_password ?? 0
   );
+  return toInsertId(result);
 }
 
 export async function toSessionUser(user: User): Promise<SessionUser> {
