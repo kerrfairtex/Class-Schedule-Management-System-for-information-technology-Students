@@ -41,6 +41,22 @@ describe('master list create, with a stale session user id', () => {
     expect(bad.json.fields.role).toBeDefined();
   });
 
+  it('records each new login in the audit log', async () => {
+    await post({ action: 'create-user', data: { username: 'audited.admin', role: 'admin', is_active: 1, must_change_password: 0 } });
+    await post({
+      action: 'create-faculty',
+      data: { employee_id: 'FAC-AUD', first_name: 'Audit', last_name: 'Faculty', department_id: f.departmentId },
+      subjectIds: [],
+    });
+    const logins = db
+      .prepare(
+        `SELECT u.username FROM audit_logs a JOIN users u ON u.id = a.entity_id
+         WHERE a.action = 'CREATE' AND a.entity_type = 'user' ORDER BY u.username`
+      )
+      .all();
+    expect(logins).toEqual([{ username: 'audited.admin' }, { username: 'fac-aud' }]);
+  });
+
   it('refuses a faculty login here, since the Faculty tab creates it linked to its record', async () => {
     const res = await post({ action: 'create-user', data: { username: 'loose.faculty', role: 'faculty', is_active: 1, must_change_password: 0 } });
     expect(res.status).toBe(400);

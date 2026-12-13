@@ -1,4 +1,4 @@
-import { getDb, withTransaction } from '@/lib/persistence/db';
+import { getDb, toInsertId, withTransaction } from '@/lib/persistence/db';
 import type {
   AcademicYear,
   Building,
@@ -79,22 +79,6 @@ export async function getRooms(): Promise<Room[]> {
        FROM rooms r JOIN buildings b ON b.id = r.building_id ORDER BY b.code, r.code`
     )
     .all() as Room[];
-}
-
-/**
- * Read the generated primary key from an INSERT result.
- *
- * better-sqlite3 exposes `lastInsertRowid`; the PostgreSQL facade exposes
- * `lastID` (and now also `lastInsertRowid`). Reading `lastInsertRowid` only
- * returned undefined on PostgreSQL, which became NaN and then failed against
- * int4 columns with 'invalid input syntax for type integer: "NaN"'.
- */
-function toInsertId(result: any): number | null {
-  if (!result) return null;
-  const raw = result.lastInsertRowid ?? result.lastID;
-  if (raw === null || raw === undefined) return null;
-  const n = Number(raw);
-  return Number.isFinite(n) ? n : null;
 }
 
 /**

@@ -404,13 +404,14 @@ export async function POST(request: Request) {
         const initial = initialPassword(bodyRecord.password);
         if ('error' in initial) return fieldErrorResponse({ password: initial.error });
         const facultyId = await createFaculty(data as any, subjectIds, session!.id);
-        await createUser({
+        const loginId = await createUser({
           username: String(data.employee_id).toLowerCase(),
           password: initial.password,
           role: 'faculty',
           faculty_id: facultyId,
           must_change_password: initial.temporary ? 1 : 0,
         });
+        await logAudit(session!.id, 'CREATE', 'user', loginId);
         return NextResponse.json({
           success: true,
           id: facultyId,
@@ -536,13 +537,14 @@ export async function POST(request: Request) {
         if (data.role !== 'admin') return fieldErrorResponse({ role: ADMIN_ONLY });
         const initial = initialPassword(bodyRecord.password);
         if ('error' in initial) return fieldErrorResponse({ password: initial.error });
-        await createUser({
+        const userId = await createUser({
           username: data.username,
           password: initial.password,
           role: 'admin',
           // A generated password is always temporary, whatever the form says.
           must_change_password: initial.temporary ? 1 : data.must_change_password,
         });
+        await logAudit(session!.id, 'CREATE', 'user', userId);
         return NextResponse.json({
           success: true,
           ...(initial.temporary && { temporaryPassword: initial.password }),
