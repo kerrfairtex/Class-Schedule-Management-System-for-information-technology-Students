@@ -39,29 +39,44 @@ export default function MasterListPage() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<EditingRecord | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [metaFailed, setMetaFailed] = useState(false);
 
-  const loadData = useCallback(() => {
-    fetch('/api/admin?resource=' + tab)
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.error) router.push('/login');
-        else {
+  // Only an expired session goes to the login page; any other failure is
+  // shown in the table with a retry, instead of an empty "No records yet".
+  const loadData = useCallback(
+    (signal?: AbortSignal) =>
+      fetch('/api/admin?resource=' + tab, { signal })
+        .then(async (res) => {
+          if (res.status === 401) {
+            router.push('/login');
+            return;
+          }
+          const d: unknown = await res.json().catch(() => null);
+          if (!res.ok || !Array.isArray(d)) throw new Error('load failed');
           setRawData(d);
           setRows(formatRows(tab, d));
-        }
-      });
-  }, [tab, router]);
+          setLoadState('ready');
+        })
+        .catch(() => {
+          if (!signal?.aborted) setLoadState('error');
+        }),
+    [tab, router]
+  );
 
+  // Aborting on tab change keeps a slow response for the old tab from
+  // filling the new tab's table.
   useEffect(() => {
-    loadData();
+    const controller = new AbortController();
+    loadData(controller.signal);
+    return () => controller.abort();
   }, [loadData]);
 
   useEffect(() => {
     fetch('/api/admin?resource=meta')
-      .then((r) => r.json())
-      .then((d) => {
-        if (!d.error) setMeta(d);
-      });
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('meta failed'))))
+      .then((d) => setMeta(d))
+      .catch(() => setMetaFailed(true));
   }, []);
 
   // Switching tabs always closes the form and drops any edit selection.
@@ -75,6 +90,9 @@ export default function MasterListPage() {
     setEditing(null);
     setMessage('');
     setError('');
+    setRows([]);
+    setRawData([]);
+    setLoadState('loading');
   }
 
   async function handleBackup() {
@@ -210,6 +228,11 @@ export default function MasterListPage() {
           )}
         </div>
         <div role="alert">
+          {metaFailed && (
+            <div className="mb-4 rounded-lg border border-coral/40 bg-coral-50 px-4 py-3 text-sm text-coral">
+              Could not load the form options, so records cannot be added or edited. Reload the page to try again.
+            </div>
+          )}
           {error && (
             <div className="mb-4 rounded-lg border border-coral/40 bg-coral-50 px-4 py-3 text-sm text-coral">
               {error}
@@ -289,7 +312,29 @@ export default function MasterListPage() {
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 ? (
+              {loadState === 'loading' ? (
+                <tr>
+                  <td colSpan={columns.length + 1} className="px-4 py-8 text-center text-muted">
+                    Loading {tabs.find((t) => t.key === tab)?.label.toLowerCase()}…
+                  </td>
+                </tr>
+              ) : loadState === 'error' ? (
+                <tr>
+                  <td colSpan={columns.length + 1} className="px-4 py-8 text-center text-coral">
+                    Could not load {tabs.find((t) => t.key === tab)?.label.toLowerCase()}.{' '}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLoadState('loading');
+                        loadData();
+                      }}
+                      className="font-medium underline underline-offset-2"
+                    >
+                      Try again
+                    </button>
+                  </td>
+                </tr>
+              ) : rows.length === 0 ? (
                 <tr>
                   <td
                     colSpan={columns.length + 1}
@@ -359,7 +404,9 @@ export default function MasterListPage() {
           </div>
         )}
 
-        <p className="mt-2 text-xs text-muted">{rawData.length} record(s)</p>
+        {loadState === 'ready' && (
+          <p className="mt-2 text-xs text-muted">{rawData.length} record(s)</p>
+        )}
     </PortalLayout>
   );
 }
