@@ -75,6 +75,9 @@ import { canSignIn, generateRandomPassword, initialPassword } from '@/lib/module
 import type { RoleName } from '@/lib/domain/types';
 
 const STAFF_ROLES_ONLY = 'Only admin and faculty accounts can be created. Students do not need an account.';
+// A faculty login is created with its faculty record (create-faculty), so it
+// is linked to that record. One made here would have no record behind it.
+const ADMIN_ONLY = 'Only admin accounts are added here. Add a faculty member in the Faculty tab to create their login.';
 import {
   getFacultyList,
   getAvailabilityGrid,
@@ -530,14 +533,13 @@ export async function POST(request: Request) {
         const { errors, data } = coerceMasterListPayload(bodyRecord, 'user');
         if (Object.keys(errors).length > 0) return fieldErrorResponse(errors);
         if (!canSignIn(data.role as RoleName)) return fieldErrorResponse({ role: STAFF_ROLES_ONLY });
+        if (data.role !== 'admin') return fieldErrorResponse({ role: ADMIN_ONLY });
         const initial = initialPassword(bodyRecord.password);
         if ('error' in initial) return fieldErrorResponse({ password: initial.error });
         await createUser({
           username: data.username,
           password: initial.password,
-          role: data.role as any,
-          faculty_id: data.faculty_id ?? undefined,
-          student_id: data.student_id ?? undefined,
+          role: 'admin',
           // A generated password is always temporary, whatever the form says.
           must_change_password: initial.temporary ? 1 : data.must_change_password,
         });
@@ -551,10 +553,11 @@ export async function POST(request: Request) {
         if (id === undefined) return invalidBody('id is required');
         const { errors, data } = coerceMasterListPayload(bodyRecord, 'user');
         if (Object.keys(errors).length > 0) return fieldErrorResponse(errors);
-        if (data.role !== undefined && !canSignIn(data.role as RoleName)) {
-          return fieldErrorResponse({ role: STAFF_ROLES_ONLY });
-        }
-        await updateUser(id, data, session!.id);
+        await updateUser(
+          id,
+          { is_active: Number(data.is_active), must_change_password: Number(data.must_change_password) },
+          session!.id
+        );
         return NextResponse.json({ success: true, id });
       }
       case 'delete-user': {

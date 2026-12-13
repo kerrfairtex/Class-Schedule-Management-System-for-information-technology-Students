@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Master list
+- **Fixed:** editing a faculty login in the Users tab no longer unlinks it from its faculty
+  record. The Users tab now only adds admin accounts, and editing an account changes only
+  whether it is active and must change its password; the role is shown but fixed. Faculty
+  logins are created when a faculty member is added in the Faculty tab.
 - **Fixed:** on a phone the tab strip pushed Rooms and Users off-screen and made the page
   scroll sideways. The strip now scrolls on its own.
 - **Fixed:** each tab shows "Loading…" while it loads and "Could not load … Try again" when
