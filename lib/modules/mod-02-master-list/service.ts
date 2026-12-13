@@ -1,4 +1,4 @@
-import { getDb, withTransaction } from '@/lib/persistence/db';
+import { getDb, toInsertId, withTransaction } from '@/lib/persistence/db';
 import type {
   AcademicYear,
   Building,
@@ -16,6 +16,7 @@ import type {
 } from '@/lib/domain/types';
 import { DAYS, TIME_SLOTS } from '@/lib/domain/constants';
 import { logAudit } from '@/lib/modules/mod-08-database-service/audit';
+import { createUser } from '@/lib/modules/mod-01-auth/service';
 import { describeBlockers } from '@/lib/modules/mod-02-master-list/references';
 import { DomainError } from '@/lib/modules/mod-02-master-list/validation';
 
@@ -79,22 +80,6 @@ export async function getRooms(): Promise<Room[]> {
        FROM rooms r JOIN buildings b ON b.id = r.building_id ORDER BY b.code, r.code`
     )
     .all() as Room[];
-}
-
-/**
- * Read the generated primary key from an INSERT result.
- *
- * better-sqlite3 exposes `lastInsertRowid`; the PostgreSQL facade exposes
- * `lastID` (and now also `lastInsertRowid`). Reading `lastInsertRowid` only
- * returned undefined on PostgreSQL, which became NaN and then failed against
- * int4 columns with 'invalid input syntax for type integer: "NaN"'.
- */
-function toInsertId(result: any): number | null {
-  if (!result) return null;
-  const raw = result.lastInsertRowid ?? result.lastID;
-  if (raw === null || raw === undefined) return null;
-  const n = Number(raw);
-  return Number.isFinite(n) ? n : null;
 }
 
 /**
@@ -385,14 +370,23 @@ export async function getFaculty(): Promise<Faculty[]> {
     .all() as Faculty[];
 }
 
+/**
+ * Create a faculty member, and their login when `login` is given, as one
+ * unit: if the login cannot be created (say its username is taken) the
+ * faculty row is rolled back too, instead of being left without a login
+ * and blocking a retry with "That Employee ID is already in use".
+ *
+ * Every statement goes through `tx`, the transaction's own connection: on
+ * PostgreSQL the shared pool would run them outside the transaction.
+ */
 export async function createFaculty(
   data: Omit<Faculty, 'id'>,
   subjectIds: number[],
-  userId?: number
+  userId?: number,
+  login?: { username: string; password: string; must_change_password: number }
 ) {
-  const db = await getDb();
-  return withTransaction(async () => {
-    const result = await db
+  const { facultyId, loginId } = await withTransaction(async (tx) => {
+    const result = await tx
       .prepare(
         `INSERT INTO faculty (employee_id, first_name, last_name, email, phone, department_id)
          VALUES (?, ?, ?, ?, ?, ?)`
@@ -409,15 +403,21 @@ export async function createFaculty(
     if (facultyId === null) {
       throw new Error('Faculty record was created but its ID could not be read');
     }
-    const insertSubject = db.prepare(
+    const insertSubject = tx.prepare(
       'INSERT INTO faculty_subjects (faculty_id, subject_id) VALUES (?, ?)'
     );
     for (const subjectId of subjectIds) {
       await insertSubject.run(facultyId, subjectId);
     }
-    await logAudit(userId ?? null, 'CREATE', 'faculty', facultyId);
-    return facultyId;
+    const loginId = login
+      ? await createUser({ ...login, role: 'faculty', faculty_id: facultyId }, tx)
+      : null;
+    return { facultyId, loginId };
   });
+  // Audit only after COMMIT, so a rolled-back create leaves no audit entry.
+  await logAudit(userId ?? null, 'CREATE', 'faculty', facultyId);
+  if (login) await logAudit(userId ?? null, 'CREATE', 'user', loginId);
+  return facultyId;
 }
 
 export async function updateFaculty(
@@ -582,25 +582,21 @@ export async function getUsers(): Promise<User[]> {
     .all() as User[];
 }
 
+/**
+ * Edit an account's status. The role and the faculty link are fixed when the
+ * account is created (a faculty login comes with its faculty record), so
+ * they are never changed here: the form has no faculty field, and writing
+ * one would unlink a faculty member from their own login.
+ */
 export async function updateUser(
   id: number,
-  data: { role: string; is_active: number; must_change_password: number; faculty_id?: number | null; student_id?: number | null },
+  data: { is_active: number; must_change_password: number },
   userId?: number
 ) {
   const db = await getDb();
   await db
-    .prepare(
-      `UPDATE users SET role = ?, is_active = ?, must_change_password = ?, faculty_id = ?, student_id = ?
-       WHERE id = ?`
-    )
-    .run(
-      data.role,
-      data.is_active,
-      data.must_change_password,
-      data.faculty_id ?? null,
-      data.student_id ?? null,
-      id
-    );
+    .prepare('UPDATE users SET is_active = ?, must_change_password = ? WHERE id = ?')
+    .run(data.is_active, data.must_change_password, id);
   await logAudit(userId ?? null, 'UPDATE', 'user', id);
   return id;
 }

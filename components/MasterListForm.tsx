@@ -397,22 +397,35 @@ export function MasterListForm({
 
       {tab === 'users' && (
         <>
-          <Field name="username" label="Username" required defaultValue={defaults.username} error={fieldErrors.username} />
-          {mode === 'create' && (
-            <Field name="password" label="Password" placeholder="Leave blank to generate a temporary password" error={fieldErrors.password} />
+          {mode === 'edit' ? (
+            // The username is the login name and is not changed after the
+            // account is created; the update only saves the account status.
+            <div>
+              <input type="hidden" name="username" value={defaults.username} />
+              <p className="label-field">Username</p>
+              <p className="py-2 text-sm text-ink">{defaults.username}</p>
+              <p className="text-xs text-muted">The username cannot be changed.</p>
+            </div>
+          ) : (
+            <Field name="username" label="Username" required defaultValue={defaults.username} error={fieldErrors.username} />
           )}
-          <Select
-            name="role"
-            label="Role"
-            options={[]}
-            stringOptions={[
-              { value: 'admin', label: 'Admin' },
-              { value: 'faculty', label: 'Faculty' },
-            ]}
-            required
-            defaultValue={defaults.role ?? 'faculty'}
-            error={fieldErrors.role}
-          />
+          {mode === 'create' && (
+            <Field name="password" label="Password" hint="Leave blank to generate a temporary password." error={fieldErrors.password} />
+          )}
+          {/* Faculty logins are made with their faculty record in the
+              Faculty tab, so this form only adds admins and never changes
+              an account's role. */}
+          <input type="hidden" name="role" value={mode === 'edit' ? defaults.role : 'admin'} />
+          <div>
+            <p className="label-field">Role</p>
+            <p className="py-2 text-sm text-ink">{mode === 'edit' && defaults.role === 'faculty' ? 'Faculty' : 'Admin'}</p>
+            <p className="text-xs text-muted">
+              {mode === 'edit'
+                ? 'The role cannot be changed.'
+                : 'Faculty logins are created when you add a faculty member in the Faculty tab.'}
+            </p>
+            {fieldErrors.role && <p className="mt-1 text-xs text-coral">{fieldErrors.role}</p>}
+          </div>
           <Select
             name="is_active"
             label="Active"
