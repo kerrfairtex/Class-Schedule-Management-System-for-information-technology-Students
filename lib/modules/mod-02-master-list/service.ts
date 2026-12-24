@@ -374,6 +374,8 @@ export async function getFaculty(): Promise<Faculty[]> {
 export type FacultyWithSubjects = Faculty & {
   subject_ids: number[];
   subjects: { id: number; code: string; name: string }[];
+  /** The login name actually linked to this faculty, if it has one. */
+  login_username: string | null;
 };
 
 /**
@@ -406,9 +408,22 @@ export async function getFacultyWithSubjects(): Promise<FacultyWithSubjects[]> {
     byFaculty.set(row.faculty_id, list);
   }
 
+  // The login name is the source of truth for resetting a password. It is the
+  // Employee ID for faculty created here, but older or imported rows can have a
+  // different login, so the form must not assume they are the same.
+  const logins = (await db
+    .prepare("SELECT faculty_id, username FROM users WHERE role = 'faculty' AND faculty_id IS NOT NULL")
+    .all()) as { faculty_id: number; username: string }[];
+  const loginByFaculty = new Map(logins.map((login) => [login.faculty_id, login.username]));
+
   return faculty.map((f) => {
     const subjects = byFaculty.get(f.id) ?? [];
-    return { ...f, subject_ids: subjects.map((s) => s.id), subjects };
+    return {
+      ...f,
+      subject_ids: subjects.map((s) => s.id),
+      subjects,
+      login_username: loginByFaculty.get(f.id) ?? null,
+    };
   });
 }
 

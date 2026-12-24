@@ -860,15 +860,34 @@ export async function POST(request: Request) {
       }
       case 'reset-password': {
         const resetSchema = z.object({
-          username: z.string().min(1),
+          username: z.string().min(1).optional(),
+          facultyId: z.number().int().positive().optional(),
           newPassword: z.string().min(8).optional(),
         });
         const validated = resetSchema.safeParse(body);
         if (!validated.success) return invalidBody('Invalid reset payload');
         const r = validated.data;
+        if (!r.username && r.facultyId === undefined) return invalidBody('Choose a user');
         const _adminDb = await getDb();
-        const targetUser = await _adminDb.prepare('SELECT id FROM users WHERE username = ?').get(r.username) as { id: number } | undefined;
-        if (!targetUser) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+        let targetUser: { id: number } | undefined;
+        if (r.facultyId !== undefined) {
+          // Reset through the faculty record, not the submitted name. The login
+          // name is the Employee ID for faculty created here, but older or
+          // imported rows can have a different login, which is why the form's
+          // Employee ID lookup answered "User not found".
+          targetUser = (await _adminDb
+            .prepare("SELECT id FROM users WHERE faculty_id = ? AND role = 'faculty' LIMIT 1")
+            .get(r.facultyId)) as { id: number } | undefined;
+          if (!targetUser) {
+            return NextResponse.json({ error: 'This faculty has no login yet' }, { status: 404 });
+          }
+        } else {
+          // Case-insensitive: new rows are stored lowercase, older rows may not be.
+          targetUser = (await _adminDb
+            .prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1')
+            .get(r.username)) as { id: number } | undefined;
+          if (!targetUser) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+        }
         const newPassword = r.newPassword || generateRandomPassword();
         await changePassword(targetUser.id, newPassword, true);
         await logAudit(session!.id, 'RESET_PASSWORD', 'user', targetUser.id);

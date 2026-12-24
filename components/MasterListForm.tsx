@@ -81,20 +81,23 @@ export function MasterListForm({
   }
 
   async function handleResetPassword() {
-    const username = String(editing?.values.employee_id ?? '').toLowerCase();
-    if (!username) {
-      setResetMessage({ type: 'error', text: 'No Employee ID is on file for this login.' });
+    if (editId === null) {
+      setResetMessage({ type: 'error', text: 'No faculty is selected.' });
       return;
     }
-    if (!window.confirm(`Generate a new password for the login "${username}"? The old password will stop working.`)) return;
+    const label = String(editing?.values.login_username ?? editing?.values.employee_id ?? 'this faculty');
+    if (!window.confirm(`Generate a new password for the login "${label}"? The old password will stop working.`)) return;
 
     setResetting(true);
     setResetMessage(null);
     try {
+      // Reset through the faculty record. The login name is not always the
+      // Employee ID (older or imported rows can differ), so looking the user
+      // up by the Employee ID produced "User not found".
       const res = await fetch('/api/admin', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'reset-password', username }),
+        body: JSON.stringify({ action: 'reset-password', facultyId: editId }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to reset password');
@@ -314,17 +317,19 @@ export function MasterListForm({
               <p className="text-sm">
                 Username:{' '}
                 <span className="font-semibold">
-                  {String(editing?.values.employee_id ?? '').toLowerCase()}
+                  {String(editing?.values.login_username ?? '') || '(no login)'}
                 </span>
               </p>
               <p className="hint">
-                The login username follows the Employee ID. Changing the Employee ID updates the username when you save.
+                {editing?.values.login_username
+                  ? 'The login username follows the Employee ID. Changing the Employee ID updates the username when you save.'
+                  : 'This faculty has no login account yet, so there is no password to reset.'}
               </p>
               <button
                 type="button"
                 onClick={handleResetPassword}
-                disabled={resetting}
-                className="btn-secondary mt-2"
+                disabled={!editing?.values.login_username || resetting}
+                className="btn-secondary mt-2 disabled:opacity-50"
               >
                 {resetting ? 'Resetting...' : 'Reset password'}
               </button>

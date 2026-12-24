@@ -453,6 +453,7 @@ function formatRows(tab: Tab, data: Record<string, unknown>[]): Record<string, u
           department_id: item.department_id,
           subject_ids: Array.isArray(item.subject_ids) ? (item.subject_ids as number[]) : [],
           subjects,
+          login_username: item.login_username ?? '',
           'Employee ID': item.employee_id,
           Name: `${item.first_name} ${item.last_name}`,
           Email: item.email ?? '',

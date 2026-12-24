@@ -24,6 +24,7 @@ vi.mock('@/lib/persistence/db', () => ({
     prepare(sql: string) {
       if (sql.includes('FROM faculty ORDER BY')) return { all: async () => state.faculty };
       if (sql.includes('FROM faculty_subjects')) return { all: async () => state.links };
+      if (sql.includes('FROM users')) return { all: async () => [] };
       throw new Error(`Unexpected query: ${sql}`);
     },
   }),

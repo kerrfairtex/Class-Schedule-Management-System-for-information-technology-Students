@@ -137,7 +137,8 @@ describe('faculty master list gaps', () => {
     const created = await createFaculty('FAC-RESET', 'reset@example.edu', [f.subjectId]);
     expect(created.status).toBe(200);
 
-    const res = await post({ action: 'reset-password', username: 'fac-reset' });
+    // Uppercase on purpose: the lookup must not depend on the stored case.
+    const res = await post({ action: 'reset-password', username: 'FAC-RESET' });
     expect(res.status, JSON.stringify(res.json)).toBe(200);
     expect(typeof res.json.newPassword).toBe('string');
     expect(res.json.newPassword.length).toBeGreaterThanOrEqual(8);
@@ -148,5 +149,38 @@ describe('faculty master list gaps', () => {
     };
     expect(verifyPassword(res.json.newPassword, user.password_hash)).toBe(true);
     expect(user.must_change_password).toBe(1);
+  });
+
+  it('resets by faculty id when the login name is not the Employee ID', async () => {
+    db.prepare("INSERT INTO users (id, username, password_hash, role) VALUES (1, 'admin', 'x', 'admin')").run();
+    const created = await createFaculty('FAC-CUSTOM-LOGIN', 'custom-login@example.edu', [f.subjectId]);
+    expect(created.status, JSON.stringify(created.json)).toBe(200);
+    const id = created.json.id;
+
+    // An imported or older faculty can have a login name that is not the
+    // Employee ID. Resetting must still find the login through the faculty row.
+    db.prepare("UPDATE users SET username = 'custom-login' WHERE faculty_id = ?").run(id);
+
+    const res = await post({ action: 'reset-password', facultyId: id });
+    expect(res.status, JSON.stringify(res.json)).toBe(200);
+
+    const user = db.prepare('SELECT password_hash FROM users WHERE username = ?').get('custom-login') as {
+      password_hash: string;
+    };
+    expect(verifyPassword(res.json.newPassword, user.password_hash)).toBe(true);
+  });
+
+  it('says a faculty with no login has no password to reset', async () => {
+    db.prepare('INSERT INTO faculty (employee_id, first_name, last_name, department_id) VALUES (?, ?, ?, ?)').run(
+      'FAC-NO-LOGIN-RESET',
+      'No',
+      'Login',
+      f.departmentId
+    );
+    const row = db.prepare('SELECT id FROM faculty WHERE employee_id = ?').get('FAC-NO-LOGIN-RESET') as { id: number };
+
+    const res = await post({ action: 'reset-password', facultyId: row.id });
+    expect(res.status).toBe(404);
+    expect(res.json.error).toBe('This faculty has no login yet');
   });
 });

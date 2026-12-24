@@ -32,6 +32,11 @@
   password: a temporary password is shown once and must be changed at first sign-in.
   Changing the Employee ID also updates the login username in the same save, and a
   duplicate Employee ID is reported under the field instead of failing silently.
+- **Fixed:** resetting a faculty password now resolves the login through the faculty
+  record instead of the Employee ID, so a teacher whose login name differs from their
+  Employee ID (older or imported rows) no longer gets "User not found". The form shows
+  the actual login name and disables reset when the faculty has no login. Username
+  lookups are also case-insensitive.
 - **Fixed:** on a phone the tab strip pushed Rooms and Users off-screen and made the page
   scroll sideways. The strip now scrolls on its own.
 - **Fixed:** each tab shows "Loading…" while it loads and "Could not load … Try again" when
