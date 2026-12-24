@@ -8,7 +8,6 @@ import {
   toOptionalText,
   toOptionalEmail,
   toIdentifier,
-  toIntArray,
   toHours,
   type FieldErrors,
 } from '@/lib/modules/mod-02-master-list/validation';
@@ -33,6 +32,8 @@ interface Meta {
 export interface EditingRecord {
   id: number;
   values: Record<string, string>;
+  /** Subject ids currently assigned, for the Faculty tab's edit form. */
+  subjectIds?: number[];
 }
 
 interface MasterListFormProps {
@@ -40,6 +41,8 @@ interface MasterListFormProps {
   meta: Meta;
   /** When set, the form is in Edit mode for this row. */
   editing: EditingRecord | null;
+  /** Subject ids already assigned to a faculty member, used to seed the edit form. */
+  initialSubjectIds?: number[];
   onCancel: () => void;
   onSuccess: (message: string) => void;
   onError: (message: string) => void;
@@ -51,12 +54,16 @@ export function MasterListForm({
   tab,
   meta,
   editing,
+  initialSubjectIds = [],
   onCancel,
   onSuccess,
   onError,
 }: MasterListFormProps) {
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [selectedSubjectIds, setSelectedSubjectIds] = useState<number[]>(initialSubjectIds ?? []);
+  const [resetting, setResetting] = useState(false);
+  const [resetMessage, setResetMessage] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
 
   // Edit mode is driven by the parent (the page owns the table and the
   // Edit/Delete buttons), so the form never has to guess which row is active.
@@ -73,6 +80,38 @@ export function MasterListForm({
     setFieldErrors({});
   }
 
+  async function handleResetPassword() {
+    const username = String(editing?.values.employee_id ?? '').toLowerCase();
+    if (!username) {
+      setResetMessage({ type: 'error', text: 'No Employee ID is on file for this login.' });
+      return;
+    }
+    if (!window.confirm(`Generate a new password for the login "${username}"? The old password will stop working.`)) return;
+
+    setResetting(true);
+    setResetMessage(null);
+    try {
+      const res = await fetch('/api/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'reset-password', username }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to reset password');
+      setResetMessage({
+        type: 'ok',
+        text: `Password reset. New password: ${data.newPassword} — show it privately; they must change it at first sign-in.`,
+      });
+    } catch (err) {
+      setResetMessage({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Failed to reset password',
+      });
+    } finally {
+      setResetting(false);
+    }
+  }
+
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (loading) return; // no double submits
@@ -86,11 +125,13 @@ export function MasterListForm({
     // Parse once, validate, and never let a NaN leave this function.
     switch (tab) {
       case 'faculty': {
-        body.subjectIds = toIntArray(
-          raw.subject_id ? [raw.subject_id] : [],
-          'subjectIds',
-          errors
-        );
+        if (mode === 'edit' && initialSubjectIds.length > 0 && selectedSubjectIds.length === 0) {
+          const confirmed = window.confirm(
+            'This will remove ALL subject assignments for this faculty member. Continue?'
+          );
+          if (!confirmed) return;
+        }
+        body.subjectIds = selectedSubjectIds;
         body.data = {
           employee_id: toIdentifier(raw.employee_id, 'employee_id', errors),
           first_name: toText(raw.first_name, 'first_name', errors, { max: 120 }),
@@ -258,13 +299,49 @@ export function MasterListForm({
             defaultValue={defaults.department_id}
             error={fieldErrors.department_id}
           />
-          <Select
-            name="subject_id"
-            label="Primary Subject"
-            options={meta.subjects.map((s) => ({ id: s.id, code: `${s.code} — ${s.name}` }))}
-            defaultValue={defaults.subject_id}
-            error={fieldErrors.subjectIds}
-          />
+          <div className="sm:col-span-2">
+            <SubjectMultiSelect
+              allSubjects={meta.subjects}
+              selectedIds={selectedSubjectIds}
+              onChange={setSelectedSubjectIds}
+              error={fieldErrors.subjectIds}
+              disabled={loading}
+            />
+          </div>
+          {mode === 'edit' && (
+            <div className="sm:col-span-2 rounded border border-line p-3">
+              <p className="label-field">Login</p>
+              <p className="text-sm">
+                Username:{' '}
+                <span className="font-semibold">
+                  {String(editing?.values.employee_id ?? '').toLowerCase()}
+                </span>
+              </p>
+              <p className="hint">
+                The login username follows the Employee ID. Changing the Employee ID updates the username when you save.
+              </p>
+              <button
+                type="button"
+                onClick={handleResetPassword}
+                disabled={resetting}
+                className="btn-secondary mt-2"
+              >
+                {resetting ? 'Resetting...' : 'Reset password'}
+              </button>
+              {resetMessage && (
+                <div
+                  role={resetMessage.type === 'error' ? 'alert' : 'status'}
+                  className={`mt-2 rounded-lg border px-4 py-3 text-sm ${
+                    resetMessage.type === 'error'
+                      ? 'border-coral/40 bg-coral-50 text-coral'
+                      : 'border-seagrass/40 bg-seagrass-50 text-seagrass'
+                  }`}
+                >
+                  {resetMessage.text}
+                </div>
+              )}
+            </div>
+          )}
           {/* Adding a faculty member also creates their login; this is the
               only place a faculty login is made. */}
           {mode === 'create' && (
@@ -597,5 +674,53 @@ function Select({
         </p>
       )}
     </div>
+  );
+}
+
+function SubjectMultiSelect({
+  allSubjects,
+  selectedIds,
+  onChange,
+  error,
+  disabled,
+}: {
+  allSubjects: { id: number; code: string; name: string }[];
+  selectedIds: number[];
+  onChange: (ids: number[]) => void;
+  error?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <>
+      <p className="label-field">Subjects</p>
+      <p className="hint">Select every subject this teacher can teach. Saving replaces the full list; you can leave it empty and add subjects later.</p>
+      <div className="mt-1 max-h-48 overflow-y-auto rounded border border-line p-2">
+        {allSubjects.length === 0 ? (
+          <p className="p-1 text-sm text-muted">No subjects available.</p>
+        ) : (
+          allSubjects.map((subject) => (
+            <label key={subject.id} className="flex items-start gap-2 py-1 text-sm">
+              <input
+                type="checkbox"
+                checked={selectedIds.includes(subject.id)}
+                onChange={(e) => {
+                  onChange(
+                    e.target.checked
+                      ? [...selectedIds, subject.id]
+                      : selectedIds.filter((id) => id !== subject.id)
+                  );
+                }}
+                disabled={disabled}
+              />
+              <span>
+                {subject.code} — {subject.name}
+              </span>
+            </label>
+          ))
+        )}
+      </div>
+      <p className="mt-1 text-xs text-muted">{selectedIds.length} selected</p>
+      {error && <p className="mt-1 text-xs text-coral">{error}</p>}
+    </>
   );
 }

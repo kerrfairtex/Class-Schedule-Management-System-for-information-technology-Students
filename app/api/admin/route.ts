@@ -4,6 +4,7 @@ import { authorize } from '@/lib/modules/mod-01-auth/service';
 import {
   getDashboardStats,
   getFaculty,
+  getFacultyWithSubjects,
   getStudents,
   getSubjects,
   getSections,
@@ -14,7 +15,7 @@ import {
   getTimeSlots,
   getPrograms,
   getDepartments,
-  createFaculty,
+  createFacultyWithLogin,
   updateFaculty,
   deleteFaculty,
   createStudent,
@@ -139,7 +140,7 @@ export async function GET(request: Request) {
     case 'stats':
       return NextResponse.json(await getDashboardStats());
     case 'faculty':
-      return NextResponse.json(await getFaculty());
+      return NextResponse.json(await getFacultyWithSubjects());
     case 'students':
       return NextResponse.json(await getStudents());
     case 'subjects':
@@ -404,18 +405,21 @@ export async function POST(request: Request) {
         if (Object.keys(errors).length > 0) return fieldErrorResponse(errors);
         const initial = initialPassword(bodyRecord.password);
         if ('error' in initial) return fieldErrorResponse({ password: initial.error });
-        const facultyId = await createFaculty(data as any, subjectIds, session!.id);
-        const loginId = await createUser({
-          username: String(data.employee_id).toLowerCase(),
-          password: initial.password,
-          role: 'faculty',
-          faculty_id: facultyId,
-          must_change_password: initial.temporary ? 1 : 0,
-        });
-        await logAudit(session!.id, 'CREATE', 'user', loginId);
+        const { facultyId, loginId } = await createFacultyWithLogin(
+          data as any,
+          subjectIds,
+          {
+            username: String(data.employee_id).toLowerCase(),
+            password: initial.password,
+            role: 'faculty',
+            must_change_password: initial.temporary ? 1 : 0,
+          },
+          session!.id
+        );
         return NextResponse.json({
           success: true,
           id: facultyId,
+          loginId,
           ...(initial.temporary && { temporaryPassword: initial.password }),
         });
       }

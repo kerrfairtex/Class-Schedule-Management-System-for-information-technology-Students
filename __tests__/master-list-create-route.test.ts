@@ -96,3 +96,91 @@ describe('master list create, with a stale session user id', () => {
       .toEqual({ role: 'faculty', faculty_id: f.facultyId, is_active: 0, must_change_password: 1 });
   });
 });
+
+describe('faculty edit keeps subjects and login username', () => {
+  beforeEach(() => ({ db, fixtures: f } = createTestDb()));
+  afterEach(() => destroyTestDb(db));
+
+  function addSubject(code: string) {
+    db.prepare('INSERT INTO subjects (code, name, credit_hours, program_id) VALUES (?, ?, 3, ?)').run(code, `Test ${code}`, f.programId);
+    return Number((db.prepare('SELECT id FROM subjects WHERE code = ?').get(code) as { id: number }).id);
+  }
+
+  function createFacultyWithSubjects(employeeId: string, subjectIds: number[]) {
+    return post({
+      action: 'create-faculty',
+      data: {
+        employee_id: employeeId,
+        first_name: 'Test',
+        last_name: 'Faculty',
+        department_id: f.departmentId,
+        email: `${employeeId.toLowerCase()}@example.com`,
+      },
+      subjectIds,
+      password: 'Faculty-pass-1',
+    });
+  }
+
+  function subjectIdsFor(facultyId: number) {
+    return (db.prepare('SELECT subject_id FROM faculty_subjects WHERE faculty_id = ? ORDER BY subject_id').all(facultyId) as { subject_id: number }[]).map((r) => r.subject_id);
+  }
+
+  function loginFor(facultyId: number) {
+    return db.prepare('SELECT id, username FROM users WHERE faculty_id = ?').get(facultyId) as { id: number; username: string };
+  }
+
+  it('creates every selected subject and one login', async () => {
+    const second = addSubject('IT 102');
+    const created = await createFacultyWithSubjects('FAC-MULTI', [f.subjectId, second]);
+    expect(created.status).toBe(200);
+    expect(subjectIdsFor(created.json.id).sort()).toEqual([f.subjectId, second].sort());
+    expect(loginFor(created.json.id).username).toBe('fac-multi');
+  });
+
+  it('updates the login username when the Employee ID changes and replaces subjects with the full list', async () => {
+    const second = addSubject('IT 103');
+    const created = await createFacultyWithSubjects('FAC-SYNC', [f.subjectId, second]);
+    const id = created.json.id;
+    const res = await post({
+      action: 'update-faculty',
+      id,
+      data: {
+        employee_id: 'FAC-SYNC2',
+        first_name: 'Test',
+        last_name: 'Faculty',
+        department_id: f.departmentId,
+        email: 'sync@example.com',
+      },
+      subjectIds: [second],
+    });
+    expect(res.status).toBe(200);
+    expect(db.prepare('SELECT employee_id FROM faculty WHERE id = ?').get(id)).toMatchObject({ employee_id: 'FAC-SYNC2' });
+    expect(loginFor(id).username).toBe('fac-sync2');
+    expect(subjectIdsFor(id)).toEqual([second]);
+  });
+
+  it('does not change the Employee ID or login when the new username is taken', async () => {
+    await post({ action: 'create-user', data: { username: 'fac-taken', role: 'admin', is_active: 1, must_change_password: 0 }, password: 'Admin-pass-1' });
+    const second = addSubject('IT 104');
+    const created = await createFacultyWithSubjects('FAC-TAKEN2', [f.subjectId, second]);
+    const id = created.json.id;
+    const res = await post({
+      action: 'update-faculty',
+      id,
+      data: { employee_id: 'fac-taken', first_name: 'Test', last_name: 'Faculty', department_id: f.departmentId },
+      subjectIds: [f.subjectId, second],
+    });
+    expect(res.status).toBe(400);
+    expect(res.json.fields?.employee_id).toBeDefined();
+    expect(db.prepare('SELECT employee_id FROM faculty WHERE id = ?').get(id)).toMatchObject({ employee_id: 'FAC-TAKEN2' });
+    expect(loginFor(id).username).toBe('fac-taken2');
+  });
+
+  it('creates no faculty when the login username is already taken', async () => {
+    await post({ action: 'create-user', data: { username: 'fac-dup', role: 'admin', is_active: 1, must_change_password: 0 }, password: 'Admin-pass-1' });
+    const res = await createFacultyWithSubjects('FAC-DUP', [f.subjectId]);
+    expect(res.status).toBe(400);
+    expect(res.json.fields?.employee_id).toBeDefined();
+    expect(db.prepare("SELECT id FROM faculty WHERE employee_id = 'FAC-DUP'").get()).toBeUndefined();
+  });
+});

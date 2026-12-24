@@ -26,6 +26,12 @@
   the browser no longer fills in the signed-in admin's own saved password there.
 - **Fixed:** creating a login, from the Users tab or by adding a faculty member, is now
   recorded in the audit log. Editing and deleting logins already were.
+- **Fixed:** the Faculty tab now shows each teacher's subjects. Editing a teacher loads
+  their current subjects, so saving cannot wipe the list by accident, and the form can
+  add or remove any number of them. The edit form's Login section can reset the faculty
+  password: a temporary password is shown once and must be changed at first sign-in.
+  Changing the Employee ID also updates the login username in the same save, and a
+  duplicate Employee ID is reported under the field instead of failing silently.
 - **Fixed:** on a phone the tab strip pushed Rooms and Users off-screen and made the page
   scroll sideways. The strip now scrolls on its own.
 - **Fixed:** each tab shows "Loading…" while it loads and "Could not load … Try again" when

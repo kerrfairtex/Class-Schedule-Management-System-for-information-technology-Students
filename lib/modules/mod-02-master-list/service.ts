@@ -1,4 +1,5 @@
 import { getDb, toInsertId, withTransaction } from '@/lib/persistence/db';
+import { hashPassword } from '@/lib/modules/mod-01-auth/service';
 import type {
   AcademicYear,
   Building,
@@ -13,6 +14,7 @@ import type {
   Subject,
   TimeSlot,
   User,
+  RoleName,
 } from '@/lib/domain/types';
 import { DAYS, TIME_SLOTS } from '@/lib/domain/constants';
 import { logAudit } from '@/lib/modules/mod-08-database-service/audit';
@@ -369,18 +371,94 @@ export async function getFaculty(): Promise<Faculty[]> {
     .all() as Faculty[];
 }
 
+export type FacultyWithSubjects = Faculty & {
+  subject_ids: number[];
+  subjects: { id: number; code: string; name: string }[];
+};
+
+/**
+ * Faculty rows for the Master List, including every subject assigned to each
+ * teacher. The edit form needs the current subjects so saving cannot replace
+ * them with an empty or partial list by accident.
+ */
+export async function getFacultyWithSubjects(): Promise<FacultyWithSubjects[]> {
+  const db = await getDb();
+  // PostgreSQL's driver resolves `.all()` to a Promise; SQLite returns the
+  // rows directly. Awaiting both keeps this query working on either backend.
+  const faculty = (await db.prepare('SELECT * FROM faculty ORDER BY last_name, first_name').all()) as Faculty[];
+  if (faculty.length === 0) return [];
+
+  const placeholders = faculty.map(() => '?').join(', ');
+  const rows = (await db
+     .prepare(
+       `SELECT fs.faculty_id AS faculty_id, s.id AS subject_id, s.code AS code, s.name AS name
+       FROM faculty_subjects fs
+       JOIN subjects s ON s.id = fs.subject_id
+       WHERE fs.faculty_id IN (${placeholders})
+       ORDER BY s.code`
+     )
+     .all(...faculty.map((f) => f.id))) as { faculty_id: number; subject_id: number; code: string; name: string }[];
+
+  const byFaculty = new Map<number, { id: number; code: string; name: string }[]>();
+  for (const row of rows) {
+    const list = byFaculty.get(row.faculty_id) ?? [];
+    list.push({ id: row.subject_id, code: row.code, name: row.name });
+    byFaculty.set(row.faculty_id, list);
+  }
+
+  return faculty.map((f) => {
+    const subjects = byFaculty.get(f.id) ?? [];
+    return { ...f, subject_ids: subjects.map((s) => s.id), subjects };
+  });
+}
+
 /**
  * Faculty sign in with their email as well as their Employee ID, so an email
  * may belong to one faculty record only (case ignored). The uq_faculty_email
  * index enforces this too; checking first puts the message on the Email field.
  */
-async function assertFacultyEmailFree(email: string | null | undefined, exceptId?: number) {
+async function assertFacultyEmailFree(
+  email: string | null | undefined,
+  exceptId?: number,
+  database?: any
+) {
   if (!email) return;
-  const db = await getDb();
+  const db = database ?? await getDb();
   const taken = await db
     .prepare('SELECT id FROM faculty WHERE LOWER(email) = LOWER(?) AND id <> ? LIMIT 1')
     .get(email, exceptId ?? 0);
   if (taken) throw new ValidationError('email', FACULTY_EMAIL_TAKEN);
+}
+
+async function insertFacultyRow(
+  db: any,
+  data: Omit<Faculty, 'id'>,
+  subjectIds: number[]
+): Promise<number> {
+  const result = await db
+    .prepare(
+      `INSERT INTO faculty (employee_id, first_name, last_name, email, phone, department_id)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      data.employee_id,
+      data.first_name,
+      data.last_name,
+      data.email,
+      data.phone,
+      data.department_id
+    );
+  const facultyId = toInsertId(result);
+  if (facultyId === null) {
+    throw new Error('Faculty record was created but its ID could not be read');
+  }
+  const insertSubject = db.prepare(
+    'INSERT INTO faculty_subjects (faculty_id, subject_id) VALUES (?, ?)'
+  );
+  for (const subjectId of subjectIds) {
+    await insertSubject.run(facultyId, subjectId);
+  }
+  return facultyId;
 }
 
 export async function createFaculty(
@@ -388,34 +466,66 @@ export async function createFaculty(
   subjectIds: number[],
   userId?: number
 ) {
-  const db = await getDb();
-  return withTransaction(async () => {
-    await assertFacultyEmailFree(data.email);
-    const result = await db
-      .prepare(
-        `INSERT INTO faculty (employee_id, first_name, last_name, email, phone, department_id)
-         VALUES (?, ?, ?, ?, ?, ?)`
-      )
-      .run(
-        data.employee_id,
-        data.first_name,
-        data.last_name,
-        data.email,
-        data.phone,
-        data.department_id
-      );
-    const facultyId = toInsertId(result);
-    if (facultyId === null) {
-      throw new Error('Faculty record was created but its ID could not be read');
-    }
-    const insertSubject = db.prepare(
-      'INSERT INTO faculty_subjects (faculty_id, subject_id) VALUES (?, ?)'
-    );
-    for (const subjectId of subjectIds) {
-      await insertSubject.run(facultyId, subjectId);
-    }
+  return withTransaction(async (db) => {
+    await assertFacultyEmailFree(data.email, undefined, db);
+    const facultyId = await insertFacultyRow(db, data, subjectIds);
     await logAudit(userId ?? null, 'CREATE', 'faculty', facultyId);
     return facultyId;
+  });
+}
+
+/**
+ * Create a faculty member and their login in one transaction.
+ *
+ * The Faculty tab creates both. If the login fails (for example the Employee
+ * ID is already a username), the faculty row and its subject assignments are
+ * rolled back, so no orphan is left behind.
+ */
+export async function createFacultyWithLogin(
+  data: Omit<Faculty, 'id'>,
+  subjectIds: number[],
+  login: {
+    username: string;
+    password: string;
+    role: RoleName;
+    must_change_password: number;
+  },
+  userId?: number
+): Promise<{ facultyId: number; loginId: number }> {
+  return withTransaction(async (db) => {
+    await assertFacultyEmailFree(data.email, undefined, db);
+
+    const takenUser = (await db
+      .prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1')
+      .get(login.username)) as { id: number } | undefined;
+    if (takenUser) {
+      throw new ValidationError('employee_id', 'That Employee ID is already used by a login');
+    }
+    // A faculty row can exist without a login (for example after an import),
+    // and the Employee ID is unique on that table too. Checking it here turns
+    // the database's raw unique-constraint error into a field-level message.
+    const takenFaculty = (await db
+      .prepare('SELECT id FROM faculty WHERE employee_id = ? LIMIT 1')
+      .get(data.employee_id)) as { id: number } | undefined;
+    if (takenFaculty) {
+      throw new ValidationError('employee_id', 'That Employee ID is already in use');
+    }
+
+    const facultyId = await insertFacultyRow(db, data, subjectIds);
+    const passwordHash = hashPassword(login.password);
+    const userResult = await db
+      .prepare(
+        `INSERT INTO users (username, password_hash, role, faculty_id, student_id, must_change_password)
+         VALUES (?, ?, ?, ?, NULL, ?)`
+      )
+      .run(login.username, passwordHash, login.role, facultyId, login.must_change_password);
+    const loginId = toInsertId(userResult);
+    if (loginId === null) {
+      throw new Error('Login was created but its ID could not be read');
+    }
+    await logAudit(userId ?? null, 'CREATE', 'faculty', facultyId);
+    await logAudit(userId ?? null, 'CREATE', 'user', loginId);
+    return { facultyId, loginId };
   });
 }
 
@@ -425,9 +535,38 @@ export async function updateFaculty(
   subjectIds: number[],
   userId?: number
 ) {
-  const db = await getDb();
-  return withTransaction(async () => {
-    await assertFacultyEmailFree(data.email, id);
+  return withTransaction(async (db) => {
+    const current = (await db
+      .prepare('SELECT employee_id FROM faculty WHERE id = ?')
+      .get(id)) as { employee_id: string } | undefined;
+    if (!current) throw new DomainError('Faculty not found');
+
+    await assertFacultyEmailFree(data.email, id, db);
+
+    // The Employee ID is unique on the faculty table as well. Check it before
+    // the UPDATE so a clash is reported under the field, not as a raw SQL error.
+    const takenFaculty = (await db
+      .prepare('SELECT id FROM faculty WHERE employee_id = ? AND id <> ? LIMIT 1')
+      .get(data.employee_id, id)) as { id: number } | undefined;
+    if (takenFaculty) {
+      throw new ValidationError('employee_id', 'That Employee ID is already in use');
+    }
+
+    // The login username is the Employee ID. Change it in this same
+    // transaction so editing the Employee ID cannot leave a stale login.
+    const user = (await db
+      .prepare('SELECT id, username FROM users WHERE faculty_id = ?')
+      .get(id)) as { id: number; username: string } | undefined;
+    const newUsername = data.employee_id.toLowerCase();
+    if (user && user.username.toLowerCase() !== newUsername) {
+      const taken = (await db
+        .prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?) AND id <> ? LIMIT 1')
+        .get(newUsername, user.id)) as { id: number } | undefined;
+      if (taken) {
+        throw new ValidationError('employee_id', 'That Employee ID is already used by another login');
+      }
+    }
+
     await db
       .prepare(
         `UPDATE faculty SET employee_id = ?, first_name = ?, last_name = ?, email = ?, phone = ?, department_id = ?
@@ -442,6 +581,11 @@ export async function updateFaculty(
         data.department_id,
         id
       );
+
+    if (user && user.username.toLowerCase() !== newUsername) {
+      await db.prepare('UPDATE users SET username = ? WHERE id = ?').run(newUsername, user.id);
+    }
+
     await db.prepare('DELETE FROM faculty_subjects WHERE faculty_id = ?').run(id);
     const insertSubject = db.prepare(
       'INSERT INTO faculty_subjects (faculty_id, subject_id) VALUES (?, ?)'

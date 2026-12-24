@@ -148,7 +148,7 @@ export default function MasterListPage() {
       if (k === '_id') continue;
       values[k] = v === null || v === undefined ? '' : String(v);
     }
-    setEditing({ id: Number(row._id), values });
+    setEditing({ id: Number(row._id), values, subjectIds: Array.isArray(row.subject_ids) ? (row.subject_ids as number[]) : [] });
     setShowForm(true);
     setError('');
   }
@@ -279,6 +279,7 @@ export default function MasterListPage() {
             tab={tab}
             meta={meta}
             editing={editing}
+            initialSubjectIds={tab === 'faculty' ? (editing?.subjectIds ?? []) : []}
             onCancel={closeForm}
             onSuccess={(msg) => {
               setMessage(msg);
@@ -414,7 +415,7 @@ export default function MasterListPage() {
 function getColumns(tab: Tab): string[] {
   switch (tab) {
     case 'faculty':
-      return ['Employee ID', 'Name', 'Email', 'Phone'];
+      return ['Employee ID', 'Name', 'Email', 'Phone', 'Subjects'];
     case 'students':
       return ['Student ID', 'Name', 'Section', 'Email'];
     case 'subjects':
@@ -440,7 +441,8 @@ function getColumns(tab: Tab): string[] {
 function formatRows(tab: Tab, data: Record<string, unknown>[]): Record<string, unknown>[] {
   return data.map((item) => {
     switch (tab) {
-      case 'faculty':
+      case 'faculty': {
+        const subjects = Array.isArray(item.subjects) ? (item.subjects as { code: string }[]) : [];
         return {
           _id: item.id,
           employee_id: item.employee_id,
@@ -449,11 +451,15 @@ function formatRows(tab: Tab, data: Record<string, unknown>[]): Record<string, u
           email: item.email ?? '',
           phone: item.phone ?? '',
           department_id: item.department_id,
+          subject_ids: Array.isArray(item.subject_ids) ? (item.subject_ids as number[]) : [],
+          subjects,
           'Employee ID': item.employee_id,
           Name: `${item.first_name} ${item.last_name}`,
           Email: item.email ?? '',
           Phone: item.phone ?? '',
+          Subjects: subjects.map((s) => s.code).join(', ') || 'None',
         };
+      }
       case 'students':
         return {
           _id: item.id,
