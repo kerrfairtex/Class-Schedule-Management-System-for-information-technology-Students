@@ -150,7 +150,12 @@ function continuousMinutes(t: TimedInput, sameDay: { start_time: string; end_tim
  * request (e.g. the Wednesday and Friday of an MWF class), so the weekly load
  * counts them too.
  */
-async function ruleViolations(t: TimedInput, excludeScheduleId: number | undefined, otherNewMinutes: number): Promise<Conflict[]> {
+async function ruleViolations(
+  t: TimedInput,
+  excludeScheduleId: number | undefined,
+  otherNewMinutes: number,
+  allowUnqualified = false
+): Promise<Conflict[]> {
   const rules = await getSchedulingRules();
   const db = await getDb();
   const out: Conflict[] = [];
@@ -171,8 +176,10 @@ async function ruleViolations(t: TimedInput, excludeScheduleId: number | undefin
   if (!qualified) {
     out.push({
       kind: 'qualification',
+      // An administrator may override this from the Schedule Status page; the
+      // override is recorded as a warning, not a hard block.
       message: 'Instructor is not assigned to teach this subject (assign it in Master List first)',
-      blocking: true,
+      blocking: !allowUnqualified,
     });
   }
 
@@ -227,13 +234,20 @@ async function ruleViolations(t: TimedInput, excludeScheduleId: number | undefin
 export async function detectConflicts(
   input: ScheduleInput,
   excludeScheduleId?: number,
-  options: { otherNewMinutes?: number } = {}
+  options: { otherNewMinutes?: number; allowUnqualified?: boolean } = {}
 ): Promise<ConflictResult> {
   const t = await resolveTimes(input);
   const db = await getDb();
   const blocking: Conflict[] = [];
   const nonBlocking: Conflict[] = [];
-  blocking.push(...(await ruleViolations(t, excludeScheduleId, options.otherNewMinutes ?? 0)));
+  const ruleConflicts = await ruleViolations(
+    t,
+    excludeScheduleId,
+    options.otherNewMinutes ?? 0,
+    options.allowUnqualified ?? false
+  );
+  blocking.push(...ruleConflicts.filter((c) => c.blocking));
+  nonBlocking.push(...ruleConflicts.filter((c) => !c.blocking));
 
   const checks = [
     ['faculty_id', 'faculty', 'Faculty is already assigned to another class at this time'],

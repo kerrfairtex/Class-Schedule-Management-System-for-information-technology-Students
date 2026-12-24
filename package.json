@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
     "seed": "tsx scripts/seed-db.ts",
+    "migrate:sqlite-faculty-nullable": "tsx scripts/migrate-sqlite-faculty-nullable.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:uat": "vitest run __tests__/uat.test.ts",

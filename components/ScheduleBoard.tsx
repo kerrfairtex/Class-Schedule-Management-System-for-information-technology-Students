@@ -182,7 +182,7 @@ export function ScheduleBoard({
               {showSection && <>{e.section_code}, </>}
               {e.room_code}
             </span>
-            <span className="block truncate text-muted">{e.faculty_name}</span>
+            <span className="block truncate text-muted">{e.faculty_name ?? 'Unassigned'}</span>
             <span className="block text-muted">
               {to12h(e.start_time)}–{to12h(e.end_time)}
             </span>
@@ -199,7 +199,7 @@ export function ScheduleBoard({
               </h3>
               <p className="text-sm text-ink-soft">
                 {DAY_LABELS[selected.day_of_week ?? '']} {to12h(selected.start_time)}–{to12h(selected.end_time)}, {selected.room_code},{' '}
-                {selected.faculty_name}.{' '}
+                {selected.faculty_name ?? 'Unassigned'}.{' '}
                 <span className={`rounded border px-1.5 text-xs font-semibold ${STATUS_BADGE[statusOf(selected)]}`}>
                   {STATUS_LABEL[statusOf(selected)]}
                 </span>

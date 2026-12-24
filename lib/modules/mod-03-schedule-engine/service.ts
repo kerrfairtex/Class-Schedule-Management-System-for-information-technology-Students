@@ -40,7 +40,7 @@ const SCHEDULE_SELECT = `
   FROM schedules s
   JOIN sections sec ON sec.id = s.section_id
   JOIN subjects sub ON sub.id = s.subject_id
-  JOIN faculty f ON f.id = s.faculty_id
+  LEFT JOIN faculty f ON f.id = s.faculty_id
   JOIN rooms r ON r.id = s.room_id
 `;
 
@@ -49,9 +49,11 @@ const conflictMessage = (conflicts: Conflict[]) =>
   conflicts.map((c) => (c.detail ? `${c.message}: ${c.detail}` : c.message)).join('; ');
 
 /** Time errors from the conflict engine are user-facing. */
-async function timed(input: ScheduleInput): Promise<TimedInput> {
+type TimedInputSource = Omit<ScheduleInput, 'faculty_id'> & { faculty_id: number | null };
+
+async function timed(input: TimedInputSource): Promise<TimedInput> {
   try {
-    return await resolveTimes(input);
+    return await resolveTimes(input as ScheduleInput);
   } catch (e) {
     if (e instanceof ScheduleTimeError) throw new DomainError(e.message);
     throw e;
@@ -288,6 +290,53 @@ export async function updateSchedule(
   const updated = await db.prepare(`${SCHEDULE_SELECT} WHERE s.id = ?`).get(scheduleId) as Schedule;
   return { ...updated, warnings: conflict.nonBlockingConflicts.map((c) => c.message) };
 }
+
+/**
+   * Assign a faculty member to a class, or remove the assignment (null).
+   * This is the Schedule Status page's administrator override: unlike the
+   * normal class editor it may assign any faculty member even if they are not
+   * linked to the subject in the Master List, and it may leave a class
+   * unassigned. Room, section, time and workload clashes still block the save.
+   *
+   * Any change returns the class to DRAFT so it is reviewed again.
+   */
+export async function assignScheduleFaculty(
+    scheduleId: number,
+    facultyId: number | null,
+    userId?: number
+  ): Promise<{ schedule: Schedule; warnings: string[] }> {
+    const status = await requireEditable(scheduleId, 'change the instructor of');
+    const db = await getDb();
+    const current = (await db.prepare('SELECT * FROM schedules WHERE id = ?').get(scheduleId)) as Schedule;
+    if (!current) throw new DomainError('That schedule no longer exists');
+
+    if (facultyId !== null && current.faculty_id === facultyId) {
+      return { schedule: current, warnings: [] };
+    }
+    if (facultyId !== null) {
+      const faculty = (await db.prepare('SELECT id FROM faculty WHERE id = ?').get(facultyId)) as { id: number } | undefined;
+      if (!faculty) throw new DomainError('That faculty member no longer exists');
+    }
+
+    const t = await timed({ ...current, faculty_id: facultyId } as ScheduleInput);
+    // This is the Schedule Status administrator override: any faculty member
+    // can be assigned (with a warning if they are not linked to the subject)
+    // and any assignment can be removed. The outgoing instructor's
+    // qualification must not block a removal, so qualification is never a
+    // hard block here. Room, section, time and workload clashes still block.
+    const conflict = await detectConflicts(t, scheduleId, { allowUnqualified: true });
+    if (conflict.hasBlockingConflict) throw new DomainError(conflictMessage(conflict.blockingConflicts));
+
+    await db
+      .prepare(
+        `UPDATE schedules SET faculty_id = ?, status = 'DRAFT', updated_at = CURRENT_TIMESTAMP WHERE id = ?`
+      )
+      .run(facultyId, scheduleId);
+    const reset = status === 'DRAFT' ? '' : `; ${status} → DRAFT`;
+    await logAudit(userId ?? null, 'UPDATE', 'schedule', scheduleId, `{ faculty_id: ${facultyId} }${reset}`);
+    const updated = (await db.prepare(`${SCHEDULE_SELECT} WHERE s.id = ?`).get(scheduleId)) as Schedule;
+    return { schedule: updated, warnings: conflict.nonBlockingConflicts.map((c) => c.message) };
+  }
 
 export async function deleteSchedule(scheduleId: number, userId?: number) {
   await requireEditable(scheduleId, 'delete');

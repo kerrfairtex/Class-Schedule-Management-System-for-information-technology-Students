@@ -1,7 +1,9 @@
 import { requireAdmin } from '@/lib/auth';
 import { getDb } from '@/lib/persistence/db';
+import { getFaculty } from '@/lib/modules/mod-02-master-list/service';
 import { PortalLayout } from '@/components/PortalLayout';
 import { ADMIN_NAV, navFor } from '@/lib/domain/navigation';
+import { FacultyCell } from '@/components/admin/FacultyCell';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +39,7 @@ export default async function AdminSchedulesPage() {
   const schedules = activeSemester
     ? (await db
         .prepare(
-          `SELECT s.id, s.status, s.published_at, s.approved_by,
+          `SELECT s.id, s.faculty_id, s.status, s.published_at, s.approved_by,
                   sub.code as subject_code, sub.name as subject_name,
                   f.first_name || ' ' || f.last_name as faculty_name,
                   r.code as room_code, r.capacity as room_capacity,
@@ -46,7 +48,7 @@ export default async function AdminSchedulesPage() {
                   sec.data_environment, r.data_environment as room_de
            FROM schedules s
            JOIN subjects sub ON sub.id = s.subject_id
-           JOIN faculty f ON f.id = s.faculty_id
+           LEFT JOIN faculty f ON f.id = s.faculty_id
            JOIN rooms r ON r.id = s.room_id
            JOIN sections sec ON sec.id = s.section_id
            WHERE s.semester_id = ?
@@ -54,12 +56,13 @@ export default async function AdminSchedulesPage() {
         )
         .all(activeSemester.id) as Array<{
           id: number;
+          faculty_id: number | null;
           status: string;
           published_at: string | null;
           approved_by: string | null;
           subject_code: string;
           subject_name: string;
-          faculty_name: string;
+          faculty_name: string | null;
           room_code: string;
           room_capacity: number;
           section_code: string;
@@ -71,6 +74,11 @@ export default async function AdminSchedulesPage() {
           room_de: string;
         }>)
     : [];
+
+  const faculty = (await getFaculty()).map((f) => ({
+    id: f.id,
+    label: `${f.last_name}, ${f.first_name} (${f.employee_id})`,
+  }));
 
   // Aggregate counts by status
   const byStatus: Record<string, number> = {};
@@ -85,6 +93,9 @@ export default async function AdminSchedulesPage() {
         <p className="mb-8 text-sm text-muted">
           Classes move from draft to pending review, approved, then published.
           A class can be published only when it has no blocking conflicts.
+          You can assign any faculty member to a class here, or remove the
+          instructor entirely (the class returns to Draft for review). Published,
+          cancelled and archived classes are locked: cancel the class first.
         </p>
 
         <div className="mb-8 grid gap-3 md:grid-cols-6">
@@ -139,7 +150,13 @@ export default async function AdminSchedulesPage() {
                       <strong>{s.subject_code}</strong> {s.subject_name}
                     </td>
                     <td>{s.section_code}</td>
-                    <td>{s.faculty_name}</td>
+                    <td>
+                      <FacultyCell
+                        key={`${s.id}-${s.faculty_id ?? 'none'}-${s.status}`}
+                        schedule={s}
+                        faculty={faculty}
+                      />
+                    </td>
                     <td>
                       {s.room_code} <span className="text-xs text-muted">({s.section_capacity}/{s.room_capacity})</span>
                     </td>

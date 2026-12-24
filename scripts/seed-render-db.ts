@@ -146,7 +146,7 @@ async function seedRenderDatabase() {
         id SERIAL PRIMARY KEY,
         section_id INTEGER NOT NULL REFERENCES csms.sections(id),
         subject_id INTEGER NOT NULL REFERENCES csms.subjects(id),
-        faculty_id INTEGER NOT NULL REFERENCES csms.faculty(id),
+        faculty_id INTEGER REFERENCES csms.faculty(id),
         room_id INTEGER NOT NULL REFERENCES csms.rooms(id),
         time_slot_id INTEGER NOT NULL REFERENCES csms.time_slots(id),
         semester_id INTEGER NOT NULL REFERENCES csms.semesters(id),

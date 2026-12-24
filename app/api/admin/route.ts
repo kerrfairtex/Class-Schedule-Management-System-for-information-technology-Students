@@ -51,6 +51,7 @@ import {
   updateSchedule,
   moveSchedule,
   getSectionLoad,
+  assignScheduleFaculty,
 } from '@/lib/modules/mod-03-schedule-engine/service';
 import { detectConflicts } from '@/lib/modules/mod-04-conflict-engine/validator';
 import { DATA_ENVIRONMENTS, setDataEnvironment, setSchedulingRules } from '@/lib/modules/mod-08-database-service/settings';
@@ -661,6 +662,19 @@ export async function POST(request: Request) {
         if (!v.success) return invalidBody('Invalid class changes');
         const { scheduleId, ...changes } = v.data;
         return NextResponse.json(await updateSchedule(scheduleId, changes, session!.id));
+      }
+      case 'assign-faculty': {
+        // Schedule Status page: assign any faculty member, or clear the
+        // instructor (null). This is an administrator override, so the
+        // qualification rule is a warning, not a block.
+        const v = z
+          .object({
+            scheduleId: z.number().int().positive(),
+            faculty_id: z.number().int().positive().nullable(),
+          })
+          .safeParse(body);
+        if (!v.success) return invalidBody('Invalid faculty assignment');
+        return NextResponse.json(await assignScheduleFaculty(v.data.scheduleId, v.data.faculty_id, session!.id));
       }
       case 'move-schedule-time': {
         const v = z
