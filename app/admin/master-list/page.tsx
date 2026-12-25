@@ -39,6 +39,7 @@ export default function MasterListPage() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<EditingRecord | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [resettingId, setResettingId] = useState<number | null>(null);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [metaFailed, setMetaFailed] = useState(false);
 
@@ -131,6 +132,39 @@ export default function MasterListPage() {
       loadData();
     } else {
       setResetMessage(`Error: ${result.error || 'Failed to reset password'}`);
+    }
+  }
+
+  /**
+   * Reset a faculty member's password from the Faculty list. Resolves the
+   * login through the faculty record (not the Employee ID), so a custom login
+   * name still works, and shows the generated password once.
+   */
+  async function handleFacultyReset(row: Record<string, unknown>) {
+    const id = Number(row._id);
+    const label = String(row.Name ?? row.employee_id ?? id);
+    if (!Number.isInteger(id)) {
+      setError('Could not determine which faculty to reset');
+      return;
+    }
+    if (!window.confirm(`Generate a new password for ${label}? The old password will stop working, and they must change it at first sign-in.`)) return;
+    setResettingId(id);
+    setError('');
+    setMessage('');
+    try {
+      const res = await fetch('/api/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'reset-password', facultyId: id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to reset password');
+      setMessage(`Password reset for ${label}. New password: ${data.newPassword} — show it privately; they must change it at first sign-in.`);
+      loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to reset password');
+    } finally {
+      setResettingId(null);
     }
   }
 
@@ -354,6 +388,26 @@ export default function MasterListPage() {
                     ))}
                     <td className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-2">
+                        {tab === 'faculty' && (
+                          <button
+                            type="button"
+                            onClick={() => handleFacultyReset(row)}
+                            disabled={
+                              busyId === Number(row._id) ||
+                              resettingId === Number(row._id) ||
+                              !String(row.login_username ?? '')
+                            }
+                            title={
+                              String(row.login_username ?? '')
+                                ? 'Reset this faculty password'
+                                : 'This faculty has no login account'
+                            }
+                            aria-label={`Reset password for ${String(row.Name ?? row.employee_id ?? row._id)}`}
+                            className="rounded border border-seagrass/40 px-2 py-1 text-xs text-seagrass transition hover:bg-seagrass-50 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            {resettingId === Number(row._id) ? 'Resetting...' : 'Reset'}
+                          </button>
+                        )}
                         <button
                           onClick={() => startEdit(row)}
                           className="rounded border border-line px-2 py-1 text-xs text-ink-soft transition hover:border-lagoon/50 hover:text-lagoon-dark"
